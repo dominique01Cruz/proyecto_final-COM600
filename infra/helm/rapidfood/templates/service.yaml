@@ -1,0 +1,25 @@
+{{- range .Values.deployments }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .name }}
+  labels:
+    app: {{ .name }}
+    {{- include "rapidfood.labels" $ | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    app: {{ .name }}
+  ports:
+    - name: http
+      port: {{ .port }}
+      targetPort: {{ .port }}
+      protocol: TCP
+    {{- if .grpcPort }}
+    - name: grpc
+      port: {{ .grpcPort }}
+      targetPort: {{ .grpcPort }}
+      protocol: TCP
+    {{- end }}
+{{- end }}

@@ -1,0 +1,96 @@
+image:
+  registry: ghcr.io
+  organization: usfx-rapidfood
+  tag: latest
+  pullPolicy: IfNotPresent
+
+replicaCount: 1
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+config:
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
+  JWT_ISSUER: rapidfood
+  JWT_AUDIENCE: rapidfood-app
+  PORT_CLIENTES: "3001"
+  PORT_RESTAURANTES: "3002"
+  PORT_PEDIDOS: "3003"
+  PORT_PAGOS: "3004"
+  PORT_NOTIFICACIONES: "3005"
+  CLIENTES_URL: http://ms-clientes:3001
+  RESTAURANTES_URL: http://ms-restaurantes:3002
+  PEDIDOS_URL: http://ms-pedidos:3003
+  PAGOS_URL: http://ms-pagos:3004
+  SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/rapidfood
+  SPRING_RABBITMQ_HOST: rabbitmq
+  SPRING_RABBITMQ_PORT: "5672"
+  GRPC_CLIENTES_HOST: ms-clientes
+  GRPC_CLIENTES_PORT: "50051"
+  GRPC_RESTAURANTES_HOST: ms-restaurantes
+  GRPC_RESTAURANTES_PORT: "50052"
+
+# Los valores reales de produccion se inyectan con Sealed Secrets o SOPS.
+# NUNCA commitear secretos en claro.
+secret:
+  SPRING_DATASOURCE_USERNAME: rapidfood
+  SPRING_DATASOURCE_PASSWORD: rapidfood_dev_pwd
+  SPRING_RABBITMQ_USERNAME: rapidfood
+  SPRING_RABBITMQ_PASSWORD: rapidfood_dev_pwd
+  POSTGRES_PASSWORD: rapidfood_dev_pwd
+  MONGO_PASSWORD: rapidfood_dev_pwd
+  REDIS_PASSWORD: rapidfood_dev_pwd
+
+jwt:
+  # Secreto montado desde un Secret que contiene private.pem y public.pem
+  existingSecret: rapidfood-jwt-keys
+
+hpa:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 50
+
+ingress:
+  enabled: true
+  className: nginx
+  host: rapidfood.local
+  tlsSecretName: rapidfood-tls
+  annotations: {}
+
+deployments:
+  - name: ms-clientes
+    image: ms-clientes
+    port: 3001
+    grpcPort: 50051
+    restPrefix: clientes
+  - name: ms-restaurantes
+    image: ms-restaurantes
+    port: 3002
+    grpcPort: 50052
+    restPrefix: restaurantes
+  - name: ms-pedidos
+    image: ms-pedidos
+    port: 3003
+    restPrefix: pedidos
+  - name: ms-pagos
+    image: ms-pagos
+    port: 3004
+    restPrefix: pagos
+  - name: ms-notificaciones
+    image: ms-notificaciones
+    port: 3005
+    restPrefix: notificaciones
+  - name: gateway
+    image: gateway
+    port: 4000
+    graphql: true
+  - name: frontend
+    image: frontend
+    port: 5173
+    frontend: true

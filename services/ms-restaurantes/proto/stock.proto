@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package rapidfood;
+
+service StockService {
+  rpc ValidarStock(StockRequest) returns (StockResponse);
+}
+
+message StockRequest {
+  string restaurante_id = 1;
+  repeated ItemStock items = 2;
+}
+
+message ItemStock {
+  string producto = 1;
+  int32 cantidad = 2;
+}
+
+message StockResponse {
+  bool disponible = 1;
+  string restaurante_id = 2;
+  string mensaje = 3;
+  int32 codigo_estado = 4;
+}

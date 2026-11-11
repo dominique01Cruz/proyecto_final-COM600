@@ -1,0 +1,15 @@
+C4Context
+    title RapidFood - Diagrama de contexto
+
+    Person(cliente, "Cliente", "Pide comida rapida desde el frontend React")
+    Person(restaurante, "Restaurante", "Gestiona menu y pedidos entrantes")
+    Person(admin, "Admin", "Supervisa metricas y operacion")
+
+    System(rapidfood, "RapidFood", "Plataforma de pedidos de comida rapida basada en microservicios")
+
+    System_Ext(pasarela, "Pasarela de pagos (simulada)", "Aprueba 80% / rechaza 20% de los pagos")
+
+    Rel(cliente, rapidfood, "Catalogo, pedidos, estado", "HTTPS / GraphQL + REST")
+    Rel(restaurante, rapidfood, "Menu y cambio de estado", "HTTPS / REST")
+    Rel(admin, rapidfood, "Metricas y supervision", "HTTPS / Prometheus + Grafana")
+    Rel(rapidfood, pasarela, "Solicita autorizacion de cobro", "Evento pago (simulado)")

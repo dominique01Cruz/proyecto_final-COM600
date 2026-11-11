@@ -1,0 +1,8 @@
+apiVersion: v2
+name: rapidfood
+description: Chart Helm de RapidFood (5 microservicios + gateway + frontend)
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+maintainers:
+  - name: Equipo RapidFood - COM-600

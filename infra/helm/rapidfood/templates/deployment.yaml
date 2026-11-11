@@ -1,0 +1,84 @@
+{{- range .Values.deployments }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .name }}
+  labels:
+    app: {{ .name }}
+    {{- include "rapidfood.labels" $ | nindent 4 }}
+spec:
+  replicas: {{ .replicas | default $.Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ .name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .name }}
+        {{- include "rapidfood.labels" $ | nindent 8 }}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "{{ .port }}"
+        prometheus.io/path: "{{ if eq .name "ms-pedidos" }}/actuator/prometheus{{ else }}/metrics{{ end }}"
+    spec:
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: {{ .name }}
+          image: "{{ $.Values.image.registry }}/{{ $.Values.image.organization }}/{{ .image }}:{{ $.Values.image.tag }}"
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .port }}
+            {{- if .grpcPort }}
+            - name: grpc
+              containerPort: {{ .grpcPort }}
+            {{- end }}
+          envFrom:
+            - configMapRef:
+                name: rapidfood-config
+            - secretRef:
+                name: rapidfood-secret
+          env:
+            - name: OTEL_SERVICE_NAME
+              value: {{ .name }}
+            {{- if eq .name "ms-pedidos" }}
+            - name: SERVER_PORT
+              value: "{{ .port }}"
+            {{- end }}
+            {{- if .grpcPort }}
+            - name: GRPC_PORT
+              value: "{{ .grpcPort }}"
+            {{- end }}
+          {{- if or (eq .name "ms-clientes") (eq .name "ms-restaurantes") (eq .name "ms-pedidos") (eq .name "gateway") }}
+          volumeMounts:
+            - name: jwt-keys
+              mountPath: /app/keys
+              readOnly: true
+          {{- end }}
+          resources:
+            {{- toYaml (.resources | default $.Values.resources) | nindent 12 }}
+          readinessProbe:
+            httpGet:
+              path: {{ .readinessPath | default "/health" }}
+              port: {{ .port }}
+            initialDelaySeconds: {{ .readinessInitialDelay | default 10 }}
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 5
+          livenessProbe:
+            httpGet:
+              path: {{ .livenessPath | default "/health" }}
+              port: {{ .port }}
+            initialDelaySeconds: {{ .livenessInitialDelay | default 40 }}
+            periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 3
+      {{- if or (eq .name "ms-clientes") (eq .name "ms-restaurantes") (eq .name "ms-pedidos") (eq .name "gateway") }}
+      volumes:
+        - name: jwt-keys
+          secret:
+            secretName: {{ $.Values.jwt.existingSecret }}
+      {{- end }}
+{{- end }}

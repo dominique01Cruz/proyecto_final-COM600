@@ -1,0 +1,138 @@
+openapi: 3.0.3
+info:
+  title: ms-pagos
+  version: 1.0.0
+  description: |
+    Microservicio de pagos de RapidFood (Node.js 20 + Express + PostgreSQL 16).
+    Consumidor del evento pedido.creado (RabbitMQ topic). Pago simulado 80% aprobado /
+    20% rechazado. Idempotencia con tabla idempotency_keys. DLQ con reintentos acotados.
+    Circuit breaker con opossum (timeout 500ms).
+servers:
+  - url: http://localhost:3004
+  - url: http://localhost/api/pagos
+tags:
+  - name: pagos
+    description: Pagos de pedidos
+paths:
+  /health:
+    get:
+      tags: [sistema]
+      summary: Estado del servicio y su base de datos
+      security: []
+      responses:
+        '200':
+          description: Servicio saludable
+        '503':
+          description: Base de datos no disponible
+  /metrics:
+    get:
+      tags: [sistema]
+      summary: Metricas Prometheus
+      security: []
+      responses:
+        '200':
+          description: Metricas en formato texto de Prometheus
+  /v1/pagos:
+    get:
+      tags: [pagos]
+      summary: Lista pagos con paginacion
+      parameters:
+        - in: query
+          name: pagina
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: limite
+          schema: { type: integer, default: 10, maximum: 100 }
+      responses:
+        '200':
+          description: Pagina de pagos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaPagos'
+    post:
+      tags: [pagos]
+      summary: Procesa un pago simulado (idempotente por pedido)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pedidoId, monto]
+              properties:
+                pedidoId: { type: integer }
+                monto: { type: number, exclusiveMinimum: 0 }
+      responses:
+        '201':
+          description: Pago procesado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pago'
+        '400':
+          description: Datos invalidos
+        '409':
+          description: Pedido ya procesado (idempotencia)
+  /v1/pagos/{id}:
+    get:
+      tags: [pagos]
+      summary: Obtiene un pago por id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Pago
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pago'
+        '404':
+          description: Pago no encontrado
+  /v1/pagos/pedido/{pedidoId}:
+    get:
+      tags: [pagos]
+      summary: Lista pagos de un pedido
+      parameters:
+        - in: path
+          name: pedidoId
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Pagos del pedido
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  resultados:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Pago'
+        '404':
+          description: Sin pagos para el pedido
+components:
+  schemas:
+    Pago:
+      type: object
+      properties:
+        id: { type: integer }
+        pedido_id: { type: integer }
+        monto: { type: number }
+        estado: { type: string, enum: [APROBADO, RECHAZADO] }
+        motivo_rechazo: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+    PaginaPagos:
+      type: object
+      properties:
+        total: { type: integer }
+        pagina: { type: integer }
+        limite: { type: integer }
+        resultados:
+          type: array
+          items:
+            $ref: '#/components/schemas/Pago'

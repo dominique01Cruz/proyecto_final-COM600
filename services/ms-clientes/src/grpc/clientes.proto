@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package rapidfood;
+
+service ClienteService {
+  rpc ValidarCliente(ClienteRequest) returns (ClienteResponse);
+}
+
+message ClienteRequest {
+  int64 cliente_id = 1;
+}
+
+message ClienteResponse {
+  bool valido = 1;
+  int64 cliente_id = 2;
+  string nombre = 3;
+  string email = 4;
+  string rol = 5;
+  string mensaje = 6;
+  int32 codigo_estado = 7;
+}

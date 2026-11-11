@@ -1,0 +1,45 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+  scrape_timeout: 4s
+
+rule_files:
+  - /etc/prometheus/reglas.yml
+
+scrape_configs:
+  - job_name: ms-clientes
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["ms-clientes:3001"]
+        labels:
+          servicio: ms-clientes
+  - job_name: ms-restaurantes
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["ms-restaurantes:3002"]
+        labels:
+          servicio: ms-restaurantes
+  - job_name: ms-pedidos
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["ms-pedidos:3003"]
+        labels:
+          servicio: ms-pedidos
+  - job_name: ms-pagos
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["ms-pagos:3004"]
+        labels:
+          servicio: ms-pagos
+  - job_name: ms-notificaciones
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["ms-notificaciones:3005"]
+        labels:
+          servicio: ms-notificaciones
+  - job_name: gateway
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["gateway:4000"]
+        labels:
+          servicio: gateway

@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rapidfood-config
+  labels:
+    {{- include "rapidfood.labels" . | nindent 4 }}
+data:
+  {{- range $clave, $valor := .Values.config }}
+  {{ $clave }}: {{ $valor | quote }}
+  {{- end }}

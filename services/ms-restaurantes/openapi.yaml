@@ -1,0 +1,278 @@
+openapi: 3.0.3
+info:
+  title: ms-restaurantes
+  version: 1.0.0
+  description: |
+    Microservicio de restaurantes de RapidFood (Node.js 20 + NestJS 10 + MongoDB 7).
+    Seed de 10.000 restaurantes. JWT RS256 con roles admin y restaurante para escritura.
+servers:
+  - url: http://localhost:3002
+  - url: http://localhost/api/restaurantes
+security:
+  - bearerAuth: []
+tags:
+  - name: restaurantes
+    description: CRUD de restaurantes y sus menus
+paths:
+  /health:
+    get:
+      tags: [sistema]
+      summary: Estado del servicio y MongoDB
+      security: []
+      responses:
+        '200':
+          description: Servicio saludable
+        '503':
+          description: Base de datos no disponible
+  /metrics:
+    get:
+      tags: [sistema]
+      summary: Metricas Prometheus
+      security: []
+      responses:
+        '200':
+          description: Metricas en formato texto de Prometheus
+  /v1/restaurantes:
+    get:
+      tags: [restaurantes]
+      summary: Lista restaurantes con paginacion y filtros (publico)
+      security: []
+      parameters:
+        - in: query
+          name: pagina
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: limite
+          schema: { type: integer, default: 10, maximum: 100 }
+        - in: query
+          name: ciudad
+          schema: { type: string }
+        - in: query
+          name: cocina
+          schema: { type: string }
+        - in: query
+          name: nombre
+          schema: { type: string }
+        - in: query
+          name: ids
+          description: ids separados por coma (carga por lotes del BFF GraphQL)
+          schema: { type: string }
+      responses:
+        '200':
+          description: Pagina de restaurantes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaRestaurantes'
+    post:
+      tags: [restaurantes]
+      summary: Crea un restaurante (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NuevoRestaurante'
+      responses:
+        '201':
+          description: Restaurante creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Restaurante'
+        '400':
+          description: Datos invalidos
+        '401':
+          description: Sin token
+        '403':
+          description: Rol insuficiente
+  /v1/restaurantes/{id}:
+    get:
+      tags: [restaurantes]
+      summary: Obtiene un restaurante (publico)
+      security: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Restaurante
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Restaurante'
+        '404':
+          description: No encontrado
+    put:
+      tags: [restaurantes]
+      summary: Actualiza un restaurante (admin/restaurante)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre: { type: string, minLength: 3 }
+                ciudad: { type: string, minLength: 2 }
+                cocina: { type: string, minLength: 2 }
+                descripcion: { type: string }
+                activo: { type: boolean }
+      responses:
+        '200':
+          description: Actualizado
+        '400':
+          description: Datos invalidos
+        '401':
+          description: Sin token
+        '403':
+          description: Rol insuficiente
+        '404':
+          description: No encontrado
+    delete:
+      tags: [restaurantes]
+      summary: Elimina un restaurante (admin)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '204':
+          description: Eliminado
+        '401':
+          description: Sin token
+        '403':
+          description: Rol insuficiente
+        '404':
+          description: No encontrado
+  /v1/restaurantes/{id}/menu:
+    get:
+      tags: [restaurantes]
+      summary: Lista el menu de un restaurante (publico)
+      security: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Menu del restaurante
+    post:
+      tags: [restaurantes]
+      summary: Agrega un producto al menu (admin/restaurante)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Producto'
+      responses:
+        '201':
+          description: Producto agregado
+        '409':
+          description: Producto duplicado en el menu
+  /v1/restaurantes/{id}/menu/{productoId}:
+    patch:
+      tags: [restaurantes]
+      summary: Edita un producto del menu (admin/restaurante)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+        - in: path
+          name: productoId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Producto'
+      responses:
+        '200':
+          description: Producto actualizado
+    delete:
+      tags: [restaurantes]
+      summary: Elimina un producto del menu (admin/restaurante)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+        - in: path
+          name: productoId
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Producto eliminado
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Producto:
+      type: object
+      required: [nombre, precio]
+      properties:
+        nombre: { type: string, minLength: 2 }
+        precio: { type: number, minimum: 0 }
+        stock: { type: integer, minimum: 0, default: 0 }
+        disponible: { type: boolean, default: true }
+        descripcion: { type: string }
+    NuevoRestaurante:
+      type: object
+      required: [nombre, ciudad, cocina]
+      properties:
+        nombre: { type: string, minLength: 3 }
+        ciudad: { type: string, minLength: 2 }
+        cocina: { type: string, minLength: 2 }
+        descripcion: { type: string }
+        menu:
+          type: array
+          items:
+            $ref: '#/components/schemas/Producto'
+    Restaurante:
+      type: object
+      properties:
+        _id: { type: string }
+        nombre: { type: string }
+        ciudad: { type: string }
+        cocina: { type: string }
+        descripcion: { type: string }
+        activo: { type: boolean }
+        menu:
+          type: array
+          items:
+            $ref: '#/components/schemas/Producto'
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    PaginaRestaurantes:
+      type: object
+      properties:
+        total: { type: integer }
+        pagina: { type: integer }
+        limite: { type: integer }
+        totalPaginas: { type: integer }
+        resultados:
+          type: array
+          items:
+            $ref: '#/components/schemas/Restaurante'

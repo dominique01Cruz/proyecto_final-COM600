@@ -1,0 +1,86 @@
+name: ms-pedidos
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'services/ms-pedidos/**'
+      - '.github/workflows/ms-pedidos.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'services/ms-pedidos/**'
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository_owner }}/rapidfood/ms-pedidos
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/ms-pedidos
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Tests + coverage (Jacoco)
+        run: mvn -B verify
+      - name: Publicar reporte Jacoco
+        uses: actions/upload-artifact@v4
+        with:
+          name: ms-pedidos-jacoco
+          path: services/ms-pedidos/target/site/jacoco
+      - name: Docker buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Login GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=sha,format=long
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+      - name: Build y push
+        uses: docker/build-push-action@v5
+        with:
+          context: services/ms-pedidos
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Trivy (falla en CRITICAL)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: aquasecurity/trivy-action@0.20.0
+        with:
+          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
+          format: table
+          exit-code: '1'
+          severity: CRITICAL
+      - name: SBOM CycloneDX
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: CycloneDX/gh-maven-generatebom@v1
+        with:
+          path: services/ms-pedidos
+          output: services/ms-pedidos/bom.json
+      - name: Publicar SBOM
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ms-pedidos-sbom
+          path: services/ms-pedidos/bom.json

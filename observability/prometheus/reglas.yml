@@ -1,0 +1,33 @@
+groups:
+  - name: rapidfood-slos
+    rules:
+      - alert: TasaDeErroresAlta
+        expr: |
+          (
+            sum by (service) (rate(http_requests_total{status=~"5.."}[2m]))
+            /
+            sum by (service) (rate(http_requests_total[2m]))
+          ) > 0.05
+        for: 2m
+        labels:
+          severity: critical
+          equipo: rapidfood
+        annotations:
+          summary: "Tasa de errores 5xx > 5% en {{ $labels.service }}"
+          description: "El servicio {{ $labels.service }} devuelve {{ $value | humanizePercentage }} de respuestas 5xx en los ultimos 2 minutos. Revisar logs y trazas en Jaeger."
+          runbook_url: "https://github.com/usfx-rapidfood/rapidfood/wiki/Runbooks#tasa-de-errores-alta"
+      - alert: SloIncumplido
+        expr: |
+          (
+            sum(rate(pedidos_confirmacion_seconds_bucket{le="2"}[30d]))
+            /
+            sum(rate(pedidos_confirmacion_seconds_count[30d]))
+          ) < 0.99
+        for: 5m
+        labels:
+          severity: warning
+          equipo: rapidfood
+        annotations:
+          summary: "SLO incumplido: <99% de pedidos confirmados en <2s (ventana 30d)"
+          description: "Solo {{ $value | humanizePercentage }} de los pedidos se confirmaron en menos de 2 segundos. Revisar latencia de ms-pedidos, gRPC y ms-pagos."
+          runbook_url: "https://github.com/usfx-rapidfood/rapidfood/wiki/Runbooks#slo-pedidos"

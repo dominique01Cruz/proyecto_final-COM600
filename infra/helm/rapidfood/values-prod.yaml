@@ -1,0 +1,69 @@
+image:
+  registry: ghcr.io
+  organization: usfx-rapidfood
+  tag: latest
+  pullPolicy: IfNotPresent
+
+replicaCount: 3
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 256Mi
+  limits:
+    cpu: 1000m
+    memory: 1Gi
+
+hpa:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 50
+
+ingress:
+  enabled: true
+  className: nginx
+  host: rapidfood.local
+  tlsSecretName: rapidfood-tls
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+
+deployments:
+  - name: ms-clientes
+    image: ms-clientes
+    port: 3001
+    grpcPort: 50051
+    restPrefix: clientes
+  - name: ms-restaurantes
+    image: ms-restaurantes
+    port: 3002
+    grpcPort: 50052
+    restPrefix: restaurantes
+    readinessInitialDelay: 40
+  - name: ms-pedidos
+    image: ms-pedidos
+    port: 3003
+    restPrefix: pedidos
+    readinessInitialDelay: 60
+    resources:
+      requests: { cpu: 500m, memory: 512Mi }
+      limits: { cpu: "2", memory: 1Gi }
+  - name: ms-pagos
+    image: ms-pagos
+    port: 3004
+    restPrefix: pagos
+  - name: ms-notificaciones
+    image: ms-notificaciones
+    port: 3005
+    restPrefix: notificaciones
+  - name: gateway
+    image: gateway
+    port: 4000
+    graphql: true
+  - name: frontend
+    image: frontend
+    port: 5173
+    frontend: true
+    resources:
+      requests: { cpu: 50m, memory: 64Mi }
+      limits: { cpu: 200m, memory: 256Mi }

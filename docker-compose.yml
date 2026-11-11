@@ -1,0 +1,252 @@
+name: rapidfood
+
+include:
+  - docker-compose.infra.yml
+
+services:
+  jwt-keys-init:
+    image: alpine/openssl:3.3.1
+    container_name: rapidfood-jwt-keys-init
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - "if [ ! -f /keys/private.pem ]; then openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out /keys/private.pem && openssl rsa -pubout -in /keys/private.pem -out /keys/public.pem; fi && chmod 644 /keys/private.pem /keys/public.pem"
+    volumes:
+      - jwt_keys:/keys
+    networks:
+      - rapidfood-net
+
+  ms-clientes:
+    build:
+      context: ./services/ms-clientes
+    container_name: rapidfood-ms-clientes
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+      GRPC_PORT: "50051"
+      DATABASE_URL: postgresql://${POSTGRES_USER:-rapidfood}:${POSTGRES_PASSWORD:-rapidfood_dev_pwd}@postgres:5432/${POSTGRES_DB:-rapidfood}
+      JWT_PRIVATE_KEY_PATH: /app/keys/private.pem
+      JWT_PUBLIC_KEY_PATH: /app/keys/public.pem
+      JWT_ISSUER: ${JWT_ISSUER:-rapidfood}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-rapidfood-app}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-3600}
+      OTEL_SERVICE_NAME: ms-clientes
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
+      LOG_DIR: /registros
+    ports:
+      - "3001:3001"
+      - "50051:50051"
+    volumes:
+      - jwt_keys:/app/keys:ro
+      - registros_volume:/registros
+    depends_on:
+      postgres:
+        condition: service_healthy
+      jwt-keys-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:3001/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - rapidfood-net
+
+  ms-restaurantes:
+    build:
+      context: ./services/ms-restaurantes
+    container_name: rapidfood-ms-restaurantes
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3002"
+      GRPC_PORT: "50052"
+      MONGODB_URI: mongodb://${MONGO_USER:-rapidfood}:${MONGO_PASSWORD:-rapidfood_dev_pwd}@mongo:27017/${MONGO_DB:-rapidfood}?authSource=admin
+      JWT_PUBLIC_KEY_PATH: /app/keys/public.pem
+      JWT_ISSUER: ${JWT_ISSUER:-rapidfood}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-rapidfood-app}
+      OTEL_SERVICE_NAME: ms-restaurantes
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
+      LOG_DIR: /registros
+    ports:
+      - "3002:3002"
+      - "50052:50052"
+    volumes:
+      - jwt_keys:/app/keys:ro
+      - registros_volume:/registros
+    depends_on:
+      mongo:
+        condition: service_healthy
+      jwt-keys-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:3002/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - rapidfood-net
+
+  ms-pedidos:
+    build:
+      context: ./services/ms-pedidos
+    container_name: rapidfood-ms-pedidos
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SERVER_PORT: "3003"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-rapidfood}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-rapidfood}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-rapidfood_dev_pwd}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: "5672"
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER:-rapidfood}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-rapidfood_dev_pwd}
+      GRPC_CLIENTES_HOST: ms-clientes
+      GRPC_CLIENTES_PORT: "50051"
+      GRPC_RESTAURANTES_HOST: ms-restaurantes
+      GRPC_RESTAURANTES_PORT: "50052"
+      JWT_PUBLIC_KEY_PATH: /app/keys/public.pem
+      JWT_ISSUER: ${JWT_ISSUER:-rapidfood}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-rapidfood-app}
+      OTEL_SERVICE_NAME: ms-pedidos
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
+      LOG_DIR: /registros
+    ports:
+      - "3003:3003"
+    volumes:
+      - jwt_keys:/app/keys:ro
+      - registros_volume:/registros
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      jwt-keys-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:3003/health || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    networks:
+      - rapidfood-net
+
+  ms-pagos:
+    build:
+      context: ./services/ms-pagos
+    container_name: rapidfood-ms-pagos
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3004"
+      DATABASE_URL: postgresql://${POSTGRES_USER:-rapidfood}:${POSTGRES_PASSWORD:-rapidfood_dev_pwd}@postgres:5432/${POSTGRES_DB:-rapidfood}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-rapidfood}:${RABBITMQ_PASSWORD:-rapidfood_dev_pwd}@rabbitmq:5672
+      OTEL_SERVICE_NAME: ms-pagos
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
+      LOG_DIR: /registros
+    ports:
+      - "3004:3004"
+    volumes:
+      - registros_volume:/registros
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:3004/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - rapidfood-net
+
+  ms-notificaciones:
+    build:
+      context: ./services/ms-notificaciones
+    container_name: rapidfood-ms-notificaciones
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3005"
+      REDIS_URL: redis://:${REDIS_PASSWORD:-rapidfood_dev_pwd}@redis:6379
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-rapidfood}:${RABBITMQ_PASSWORD:-rapidfood_dev_pwd}@rabbitmq:5672
+      OTEL_SERVICE_NAME: ms-notificaciones
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
+      LOG_DIR: /registros
+    ports:
+      - "3005:3005"
+    volumes:
+      - registros_volume:/registros
+    depends_on:
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:3005/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - rapidfood-net
+
+  gateway:
+    build:
+      context: ./gateway
+    container_name: rapidfood-gateway
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+      CLIENTES_URL: http://ms-clientes:3001
+      RESTAURANTES_URL: http://ms-restaurantes:3002
+      PEDIDOS_URL: http://ms-pedidos:3003
+      PAGOS_URL: http://ms-pagos:3004
+      JWT_PUBLIC_KEY_PATH: /app/keys/public.pem
+      JWT_ISSUER: ${JWT_ISSUER:-rapidfood}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-rapidfood-app}
+      OTEL_SERVICE_NAME: gateway
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
+      LOG_DIR: /registros
+    ports:
+      - "4000:4000"
+    volumes:
+      - jwt_keys:/app/keys:ro
+      - registros_volume:/registros
+    depends_on:
+      jwt-keys-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:4000/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - rapidfood-net
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: rapidfood-frontend
+    restart: unless-stopped
+    ports:
+      - "5173:5173"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:5173/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - rapidfood-net
+
+volumes:
+  jwt_keys:

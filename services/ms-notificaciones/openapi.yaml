@@ -1,0 +1,117 @@
+openapi: 3.0.3
+info:
+  title: ms-notificaciones
+  version: 1.0.0
+  description: |
+    Microservicio de notificaciones de RapidFood (Node.js 20 + Express + Redis 7).
+    Consumidor RabbitMQ de pedido.creado y pedido.confirmado. Notificaciones guardadas
+    en Redis (hash + lista por pedido + indice global). Idempotencia con SET NX.
+    DLQ notificaciones.dlq con reintentos acotados.
+servers:
+  - url: http://localhost:3005
+  - url: http://localhost/api/notificaciones
+tags:
+  - name: notificaciones
+    description: Notificaciones por pedido
+paths:
+  /health:
+    get:
+      tags: [sistema]
+      summary: Estado del servicio y Redis
+      security: []
+      responses:
+        '200':
+          description: Servicio saludable
+        '503':
+          description: Redis no disponible
+  /metrics:
+    get:
+      tags: [sistema]
+      summary: Metricas Prometheus
+      security: []
+      responses:
+        '200':
+          description: Metricas en formato texto de Prometheus
+  /v1/notificaciones:
+    get:
+      tags: [notificaciones]
+      summary: Lista notificaciones con paginacion (indice global en Redis)
+      parameters:
+        - in: query
+          name: pagina
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: limite
+          schema: { type: integer, default: 10, maximum: 100 }
+      responses:
+        '200':
+          description: Pagina de notificaciones
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaNotificaciones'
+  /v1/notificaciones/{id}:
+    get:
+      tags: [notificaciones]
+      summary: Obtiene una notificacion por id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Notificacion
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notificacion'
+        '404':
+          description: Notificacion no encontrada
+  /v1/notificaciones/pedido/{pedidoId}:
+    get:
+      tags: [notificaciones]
+      summary: Lista notificaciones de un pedido
+      parameters:
+        - in: path
+          name: pedidoId
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Notificaciones del pedido
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  resultados:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Notificacion'
+        '404':
+          description: Sin notificaciones para el pedido
+components:
+  schemas:
+    Notificacion:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        pedidoId: { type: string }
+        clienteId: { type: string, nullable: true }
+        restauranteId: { type: string, nullable: true }
+        tipoEvento: { type: string, enum: [pedido.creado, pedido.confirmado] }
+        estado: { type: string, nullable: true }
+        total: { type: string, nullable: true }
+        mensaje: { type: string }
+        createdAt: { type: string, format: date-time }
+    PaginaNotificaciones:
+      type: object
+      properties:
+        total: { type: integer }
+        pagina: { type: integer }
+        limite: { type: integer }
+        resultados:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notificacion'

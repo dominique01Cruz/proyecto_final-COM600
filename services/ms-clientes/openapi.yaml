@@ -1,0 +1,335 @@
+openapi: 3.0.3
+info:
+  title: ms-clientes
+  version: 1.0.0
+  description: |
+    Microservicio de clientes de RapidFood (Node.js 20 + Express + PostgreSQL 16).
+    Autenticacion con JWT RS256 (issuer/audience/exp) y roles: cliente, restaurante, admin.
+servers:
+  - url: http://localhost:3001
+  - url: http://localhost/api/clientes
+security:
+  - bearerAuth: []
+tags:
+  - name: auth
+    description: Registro, login y refresco de tokens
+  - name: clientes
+    description: CRUD de clientes (solo admin, salvo /me y /{id} propio)
+paths:
+  /health:
+    get:
+      tags: [sistema]
+      summary: Estado del servicio y su base de datos
+      security: []
+      responses:
+        '200':
+          description: Servicio saludable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Salud'
+        '503':
+          description: Base de datos no disponible
+  /metrics:
+    get:
+      tags: [sistema]
+      summary: Metricas Prometheus
+      security: []
+      responses:
+        '200':
+          description: Metricas en formato texto de Prometheus
+  /v1/auth/register:
+    post:
+      tags: [auth]
+      summary: Registra un nuevo cliente (bcrypt cost 12)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NuevoCliente'
+      responses:
+        '201':
+          description: Cliente creado con tokens
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaToken'
+        '400':
+          description: Datos invalidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Email ya registrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/auth/login:
+    post:
+      tags: [auth]
+      summary: Inicia sesion y devuelve JWT RS256
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+      responses:
+        '200':
+          description: Login exitoso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaToken'
+        '400':
+          description: Faltan email o password
+        '401':
+          description: Credenciales invalidas
+  /v1/auth/refresh:
+    post:
+      tags: [auth]
+      summary: Renueva el access token con un refresh token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken:
+                  type: string
+      responses:
+        '200':
+          description: Nuevo access token
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accessToken:
+                    type: string
+        '401':
+          description: Refresh token invalido o expirado
+  /v1/clientes:
+    get:
+      tags: [clientes]
+      summary: Lista clientes con paginacion y filtros (solo admin)
+      parameters:
+        - in: query
+          name: pagina
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: limite
+          schema: { type: integer, default: 10, maximum: 100 }
+        - in: query
+          name: rol
+          schema: { type: string, enum: [cliente, restaurante, admin] }
+        - in: query
+          name: nombre
+          schema: { type: string }
+        - in: query
+          name: ids
+          description: Lista de ids separados por coma (para carga por lotes del BFF)
+          schema: { type: string }
+      responses:
+        '200':
+          description: Pagina de clientes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaClientes'
+        '401':
+          description: Sin token
+        '403':
+          description: Rol insuficiente
+    post:
+      tags: [clientes]
+      summary: Crea un cliente (solo admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NuevoCliente'
+      responses:
+        '201':
+          description: Cliente creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cliente'
+        '400':
+          description: Datos invalidos
+        '401':
+          description: Sin token
+        '403':
+          description: Rol insuficiente
+        '409':
+          description: Email ya registrado
+  /v1/clientes/me:
+    get:
+      tags: [clientes]
+      summary: Devuelve el cliente del token actual
+      responses:
+        '200':
+          description: Cliente actual
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cliente'
+        '401':
+          description: Sin token
+  /v1/clientes/{id}:
+    get:
+      tags: [clientes]
+      summary: Obtiene un cliente (admin o el propio cliente)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Cliente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cliente'
+        '400':
+          description: id invalido
+        '401':
+          description: Sin token
+        '403':
+          description: No es el propio cliente ni admin
+        '404':
+          description: Cliente no encontrado
+    put:
+      tags: [clientes]
+      summary: Actualiza un cliente (solo admin)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre: { type: string }
+                direccion: { type: string }
+                rol: { type: string, enum: [cliente, restaurante, admin] }
+                password: { type: string, minLength: 8 }
+      responses:
+        '200':
+          description: Cliente actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cliente'
+        '400':
+          description: Datos invalidos
+        '401':
+          description: Sin token
+        '403':
+          description: Rol insuficiente
+        '404':
+          description: Cliente no encontrado
+    delete:
+      tags: [clientes]
+      summary: Elimina un cliente (solo admin)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '204':
+          description: Eliminado
+        '400':
+          description: id invalido
+        '401':
+          description: Sin token
+        '403':
+          description: Rol insuficiente
+        '404':
+          description: Cliente no encontrado
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Salud:
+      type: object
+      properties:
+        status: { type: string }
+        baseDeDatos: { type: string }
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+        detalles:
+          type: array
+          items: { type: string }
+    NuevoCliente:
+      type: object
+      required: [nombre, email, password, rol]
+      properties:
+        nombre:
+          type: string
+          minLength: 3
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+        rol:
+          type: string
+          enum: [cliente, restaurante, admin]
+        direccion:
+          type: string
+    Login:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+    Cliente:
+      type: object
+      properties:
+        id: { type: integer }
+        nombre: { type: string }
+        email: { type: string, format: email }
+        rol: { type: string, enum: [cliente, restaurante, admin] }
+        direccion: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+    RespuestaToken:
+      type: object
+      properties:
+        cliente:
+          $ref: '#/components/schemas/Cliente'
+        accessToken: { type: string }
+        refreshToken: { type: string }
+    PaginaClientes:
+      type: object
+      properties:
+        total: { type: integer }
+        pagina: { type: integer }
+        limite: { type: integer }
+        totalPaginas: { type: integer }
+        resultados:
+          type: array
+          items:
+            $ref: '#/components/schemas/Cliente'

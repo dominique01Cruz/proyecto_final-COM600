@@ -1,0 +1,207 @@
+openapi: 3.0.3
+info:
+  title: ms-pedidos
+  version: 1.0.0
+  description: |
+    Microservicio de pedidos de RapidFood (Java 21 + Spring Boot 3.2 + PostgreSQL 16).
+    Servicio de alta concurrencia. Saga: valida cliente por gRPC (deadline 500ms,
+    circuit breaker Resilience4j + retry con jitter) y stock por gRPC antes de publicar
+    pedido.creado en RabbitMQ.
+servers:
+  - url: http://localhost:3003
+  - url: http://localhost/api/pedidos
+security:
+  - bearerAuth: []
+tags:
+  - name: pedidos
+    description: Creacion y gestion de pedidos
+paths:
+  /health:
+    get:
+      tags: [sistema]
+      summary: Estado del servicio
+      security: []
+      responses:
+        '200':
+          description: Saludable
+  /metrics:
+    get:
+      tags: [sistema]
+      summary: Metricas Prometheus (redirige a /actuator/prometheus)
+      security: []
+      responses:
+        '302':
+          description: Redireccion a metricas
+  /v1/pedidos:
+    post:
+      tags: [pedidos]
+      summary: |
+        Crea un pedido. Valida cliente (gRPC ms-clientes) y stock (gRPC ms-restaurantes),
+        guarda PENDIENTE y publica pedido.creado.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NuevoPedido'
+      responses:
+        '201':
+          description: Pedido creado en estado PENDIENTE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pedido'
+        '400':
+          description: Peticion invalida
+        '401':
+          description: No autorizado
+        '409':
+          description: Cliente invalido o stock insuficiente
+        '422':
+          description: Estado invalido
+        '503':
+          description: Servicio gRPC no disponible (circuito abierto o deadline)
+    get:
+      tags: [pedidos]
+      summary: Lista pedidos con paginacion y filtros
+      parameters:
+        - in: query
+          name: pagina
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: limite
+          schema: { type: integer, default: 10, maximum: 100 }
+        - in: query
+          name: estado
+          schema:
+            type: string
+            enum: [PENDIENTE, CONFIRMADO, CANCELADO, RECHAZADO, EN_PREPARACION, ENTREGADO]
+        - in: query
+          name: clienteId
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Pagina de pedidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaPedidos'
+  /v1/pedidos/{id}:
+    get:
+      tags: [pedidos]
+      summary: Obtiene un pedido
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Pedido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pedido'
+        '404':
+          description: Pedido no encontrado
+  /v1/pedidos/{id}/estado:
+    patch:
+      tags: [pedidos]
+      summary: Cambia el estado (restaurante/admin). CONFIRMADO->EN_PREPARACION->ENTREGADO
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [estado]
+              properties:
+                estado:
+                  type: string
+                  enum: [EN_PREPARACION, ENTREGADO]
+      responses:
+        '200':
+          description: Estado actualizado
+        '403':
+          description: Rol insuficiente
+        '404':
+          description: Pedido no encontrado
+        '422':
+          description: Transicion de estado invalida
+  /v1/pedidos/{id}/cancelar:
+    patch:
+      tags: [pedidos]
+      summary: Cancela un pedido (duenio o admin)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Pedido cancelado
+        '403':
+          description: No es el duenio ni admin
+        '404':
+          description: Pedido no encontrado
+        '422':
+          description: No cancelable en su estado actual
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ItemPedido:
+      type: object
+      required: [producto, cantidad, precioUnitario]
+      properties:
+        producto: { type: string }
+        cantidad: { type: integer, minimum: 1 }
+        precioUnitario: { type: number, exclusiveMinimum: 0 }
+    NuevoPedido:
+      type: object
+      required: [restauranteId, items, total]
+      properties:
+        clienteId:
+          type: integer
+          description: Opcional; si se omite se toma del token JWT
+        restauranteId: { type: string }
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemPedido'
+        total: { type: number, exclusiveMinimum: 0 }
+    Pedido:
+      type: object
+      properties:
+        id: { type: integer }
+        clienteId: { type: integer }
+        restauranteId: { type: string }
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemPedido'
+        total: { type: number }
+        estado:
+          type: string
+          enum: [PENDIENTE, CONFIRMADO, CANCELADO, RECHAZADO, EN_PREPARACION, ENTREGADO]
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    PaginaPedidos:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/Pedido'
+        totalElements: { type: integer }
+        totalPages: { type: integer }
+        number: { type: integer }
+        size: { type: integer }

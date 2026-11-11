@@ -1,0 +1,79 @@
+image:
+  registry: ghcr.io
+  organization: usfx-rapidfood
+  tag: dev
+  pullPolicy: Always
+
+replicaCount: 1
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 96Mi
+  limits:
+    cpu: 250m
+    memory: 256Mi
+
+hpa:
+  enabled: false
+
+ingress:
+  enabled: true
+  className: nginx
+  host: rapidfood.local
+  tlsSecretName: rapidfood-tls
+
+deployments:
+  - name: ms-clientes
+    image: ms-clientes
+    port: 3001
+    grpcPort: 50051
+    restPrefix: clientes
+    resources:
+      requests: { cpu: 50m, memory: 96Mi }
+      limits: { cpu: 250m, memory: 256Mi }
+  - name: ms-restaurantes
+    image: ms-restaurantes
+    port: 3002
+    grpcPort: 50052
+    restPrefix: restaurantes
+    readinessInitialDelay: 40
+    resources:
+      requests: { cpu: 50m, memory: 128Mi }
+      limits: { cpu: 300m, memory: 384Mi }
+  - name: ms-pedidos
+    image: ms-pedidos
+    port: 3003
+    restPrefix: pedidos
+    readinessInitialDelay: 60
+    resources:
+      requests: { cpu: 100m, memory: 256Mi }
+      limits: { cpu: 500m, memory: 512Mi }
+  - name: ms-pagos
+    image: ms-pagos
+    port: 3004
+    restPrefix: pagos
+    resources:
+      requests: { cpu: 50m, memory: 96Mi }
+      limits: { cpu: 250m, memory: 256Mi }
+  - name: ms-notificaciones
+    image: ms-notificaciones
+    port: 3005
+    restPrefix: notificaciones
+    resources:
+      requests: { cpu: 50m, memory: 96Mi }
+      limits: { cpu: 250m, memory: 256Mi }
+  - name: gateway
+    image: gateway
+    port: 4000
+    graphql: true
+    resources:
+      requests: { cpu: 50m, memory: 96Mi }
+      limits: { cpu: 250m, memory: 256Mi }
+  - name: frontend
+    image: frontend
+    port: 5173
+    frontend: true
+    resources:
+      requests: { cpu: 20m, memory: 32Mi }
+      limits: { cpu: 100m, memory: 128Mi }

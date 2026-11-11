@@ -1,0 +1,75 @@
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: rapidfood-selfsigned
+  namespace: rapidfood
+spec:
+  selfSigned: {}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: rapidfood-ingress
+  namespace: rapidfood
+  annotations:
+    cert-manager.io/issuer: rapidfood-selfsigned
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - rapidfood.local
+      secretName: rapidfood-tls
+  rules:
+    - host: rapidfood.local
+      http:
+        paths:
+          - path: /graphql
+            pathType: Prefix
+            backend:
+              service:
+                name: gateway
+                port:
+                  number: 4000
+          - path: /api/clientes
+            pathType: Prefix
+            backend:
+              service:
+                name: ms-clientes
+                port:
+                  number: 3001
+          - path: /api/restaurantes
+            pathType: Prefix
+            backend:
+              service:
+                name: ms-restaurantes
+                port:
+                  number: 3002
+          - path: /api/pedidos
+            pathType: Prefix
+            backend:
+              service:
+                name: ms-pedidos
+                port:
+                  number: 3003
+          - path: /api/pagos
+            pathType: Prefix
+            backend:
+              service:
+                name: ms-pagos
+                port:
+                  number: 3004
+          - path: /api/notificaciones
+            pathType: Prefix
+            backend:
+              service:
+                name: ms-notificaciones
+                port:
+                  number: 3005
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 5173
