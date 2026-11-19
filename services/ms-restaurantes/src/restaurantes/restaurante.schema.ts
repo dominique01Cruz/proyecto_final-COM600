@@ -40,6 +40,9 @@ export class Restaurante {
   @Prop({ default: true })
   activo: boolean;
 
+  @Prop({ default: 0, index: true })
+  destacado?: number;
+
   @Prop({ type: [ProductoSchema], default: [] })
   menu: Producto[];
 }

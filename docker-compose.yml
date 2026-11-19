@@ -95,6 +95,7 @@ services:
     container_name: rapidfood-ms-pedidos
     restart: unless-stopped
     environment:
+      JAVA_TOOL_OPTIONS: "-Xms128m -Xmx384m -XX:+UseSerialGC"
       SPRING_PROFILES_ACTIVE: docker
       SERVER_PORT: "3003"
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-rapidfood}

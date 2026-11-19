@@ -70,8 +70,13 @@ async function main() {
   const existentes = await restaurantes.countDocuments();
   if (existentes >= TOTAL) {
     console.log(`Ya existen ${existentes} restaurantes, seed omitido`);
-    await mongoose.disconnect();
-    process.exit(0);
+    try {
+      require('./seed-platos-reales');
+    } catch {
+      await mongoose.disconnect();
+      process.exit(0);
+    }
+    return;
   }
 
   console.log(`Insertando ${TOTAL} restaurantes...`);

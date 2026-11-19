@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
-import { Link } from 'react-router-dom';
-import { useAuth } from '../auth/AuthContext';
+import Navbar from '../components/Navbar';
 
 const API_URL = import.meta.env.VITE_API_URL || '/api';
 
@@ -10,9 +9,9 @@ function token() {
 }
 
 export default function RestaurantePedidos() {
-  const { user, logout } = useAuth();
   const [pedidos, setPedidos] = useState([]);
   const [error, setError] = useState('');
+  const [actualizando, setActualizando] = useState(null);
 
   async function cargar() {
     try {
@@ -38,6 +37,7 @@ export default function RestaurantePedidos() {
 
   async function cambiarEstado(id, estado) {
     setError('');
+    setActualizando(id);
     try {
       await axios.patch(
         `${API_URL}/pedidos/v1/pedidos/${id}/estado`,
@@ -47,76 +47,187 @@ export default function RestaurantePedidos() {
       cargar();
     } catch (e) {
       setError(`Error cambiando estado: ${e.response?.data?.error || e.message}`);
+    } finally {
+      setActualizando(null);
     }
   }
 
+  function parseItems(items) {
+    if (typeof items === 'string') {
+      try {
+        return JSON.parse(items);
+      } catch {
+        return [];
+      }
+    }
+    return items || [];
+  }
+
   return (
-    <div style={estilos.pagina}>
-      <header style={estilos.cabecera}>
-        <h2>Pedidos entrantes - {user.nombre}</h2>
-        <nav style={estilos.nav}>
-          <Link to="/restaurante" style={estilos.enlace}>Mi menu</Link>
-          <button onClick={logout} style={estilos.botonSecundario}>Salir</button>
-        </nav>
-      </header>
-      {error && <p style={estilos.error}>{error}</p>}
-      {pedidos.length === 0 && <p>Sin pedidos pendientes.</p>}
-      <ul style={estilos.lista}>
-        {pedidos.map((p) => (
-          <li key={p.id} style={estilos.tarjeta}>
-            <div style={estilos.fila}>
-              <strong>Pedido #{p.id}</strong>
-              <span style={estilos.estado}>{p.estado}</span>
+    <>
+      <Navbar />
+
+      <main className="cog-section">
+        <div className="cog-section-header">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+            <div>
+              <span className="cog-mono-tag">03 · DESPACHO Y CONTROL EN TIEMPO REAL</span>
+              <h1 className="cog-section-title">Cola de Pedidos Entrantes</h1>
+              <p className="cog-section-subtitle">
+                Atención y transición de estado de órdenes validadas con cobro confirmado por la saga.
+              </p>
             </div>
-            <p style={estilos.meta}>Cliente: {p.clienteId} - Total: Bs {p.total}</p>
-            <ul>
-              {typeof p.items === 'string'
-                ? JSON.parse(p.items || '[]').map((it, i) => (
-                    <li key={i} style={estilos.item}>
-                      {it.cantidad} x {it.producto}
-                    </li>
-                  ))
-                : (p.items || []).map((it, i) => (
-                    <li key={i} style={estilos.item}>
-                      {it.cantidad} x {it.producto}
-                    </li>
+            <span className="cog-badge cog-badge-neutral">
+              POLLING: 5000 MS
+            </span>
+          </div>
+        </div>
+
+        {error && (
+          <div style={estilos.errorBox}>
+            <p>{error}</p>
+          </div>
+        )}
+
+        {pedidos.length === 0 && (
+          <div className="cog-card" style={estilos.vacioCard}>
+            <div className="cog-mono-tag" style={{ marginBottom: '12px' }}>ESTADO DE COLA: EN ESPERA</div>
+            <h3 style={{ fontSize: '18px', fontWeight: 700, marginBottom: '6px' }}>
+              No existen pedidos pendientes en cocina
+            </h3>
+            <p style={{ color: 'var(--cog-text-muted)', fontSize: '13.5px' }}>
+              Los nuevos pedidos aprobados por el microservicio de pagos se mostrarán en esta cola de manera reactiva.
+            </p>
+          </div>
+        )}
+
+        <div style={estilos.gridPedidos}>
+          {pedidos.map((p) => {
+            const itemsList = parseItems(p.items);
+            const enCocina = p.estado === 'EN_PREPARACION';
+
+            return (
+              <div key={p.id} className="cog-card" style={estilos.tarjetaPedido}>
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span className="cog-mono-tag">ORDEN #{p.id}</span>
+                    <span className={`cog-badge ${enCocina ? 'cog-badge-amber' : 'cog-badge-emerald'}`}>
+                      ● {p.estado}
+                    </span>
+                  </div>
+
+                  <span style={estilos.clienteSub}>Cliente ID: {p.clienteId} · Total: Bs {Number(p.total).toFixed(2)}</span>
+                </div>
+
+                <div style={estilos.divisor} />
+
+                <div style={estilos.itemsLista}>
+                  {itemsList.map((it, idx) => (
+                    <div key={idx} className="cog-tx-item">
+                      <div style={{ display: 'flex', alignItems: 'center' }}>
+                        <span className="cog-qty-badge">{it.cantidad}x</span>
+                        <span style={estilos.productoNombre}>{it.producto}</span>
+                      </div>
+                    </div>
                   ))}
-            </ul>
-            {p.estado === 'CONFIRMADO' && (
-              <button
-                style={estilos.botonPrimario}
-                onClick={() => cambiarEstado(p.id, 'EN_PREPARACION')}
-              >
-                Iniciar preparacion
-              </button>
-            )}
-            {p.estado === 'EN_PREPARACION' && (
-              <button
-                style={estilos.botonPrimario}
-                onClick={() => cambiarEstado(p.id, 'ENTREGADO')}
-              >
-                Marcar entregado
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
-    </div>
+                </div>
+
+                <div style={estilos.divisor} />
+
+                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  {p.estado === 'CONFIRMADO' && (
+                    <button
+                      className="apple-btn-pill-primary"
+                      disabled={actualizando === p.id}
+                      onClick={() => cambiarEstado(p.id, 'EN_PREPARACION')}
+                      style={{ width: '100%', fontSize: '13.5px', padding: '10px' }}
+                    >
+                      {actualizando === p.id ? 'Actualizando estado...' : 'Iniciar Preparación ›'}
+                    </button>
+                  )}
+
+                  {p.estado === 'EN_PREPARACION' && (
+                    <button
+                      className="apple-btn-pill-primary"
+                      disabled={actualizando === p.id}
+                      onClick={() => cambiarEstado(p.id, 'ENTREGADO')}
+                      style={{ width: '100%', fontSize: '13.5px', padding: '10px' }}
+                    >
+                      {actualizando === p.id ? 'Finalizando...' : '✓ Confirmar Entrega'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </main>
+    </>
   );
 }
 
 const estilos = {
-  pagina: { fontFamily: 'system-ui, sans-serif', padding: 16, maxWidth: 800, margin: '0 auto' },
-  cabecera: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
-  nav: { display: 'flex', gap: 12, alignItems: 'center' },
-  enlace: { color: '#ea580c', textDecoration: 'none', fontWeight: 600 },
-  botonSecundario: { padding: '6px 12px', background: '#eee', border: 'none', borderRadius: 6, cursor: 'pointer' },
-  lista: { listStyle: 'none', padding: 0, display: 'grid', gap: 12 },
-  tarjeta: { border: '1px solid #eee', borderRadius: 10, padding: 14, background: 'white' },
-  fila: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
-  estado: { background: '#dcfce7', color: '#166534', padding: '4px 10px', borderRadius: 999, fontSize: 13, fontWeight: 600 },
-  meta: { color: '#666', fontSize: 13 },
-  item: { fontSize: 14, padding: '2px 0' },
-  botonPrimario: { marginTop: 8, padding: '8px 16px', background: '#ea580c', color: 'white', border: 'none', borderRadius: 6, cursor: 'pointer' },
-  error: { color: '#dc2626' },
+  gridPedidos: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))',
+    gap: '20px',
+  },
+  tarjetaPedido: {
+    display: 'flex',
+    flexDirection: 'column',
+    justifyContent: 'space-between',
+    padding: '24px',
+  },
+  clienteSub: {
+    fontSize: '12.5px',
+    color: 'var(--cog-text-muted)',
+    display: 'block',
+    marginTop: '4px',
+    fontFamily: 'var(--cog-font-sans)',
+  },
+  divisor: {
+    height: '1px',
+    background: 'var(--cog-border)',
+    margin: '16px 0',
+  },
+  itemsLista: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '6px',
+  },
+  itemFila: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    padding: '8px 12px',
+    background: '#ffffff',
+    borderRadius: 'var(--cog-radius-sm)',
+    border: '1px solid var(--cog-border)',
+  },
+  cantidadPill: {
+    fontFamily: 'var(--cog-font-sans)',
+    fontSize: '12px',
+    fontWeight: 700,
+    color: 'var(--cog-text-primary)',
+  },
+  productoNombre: {
+    fontSize: '13.5px',
+    fontWeight: 600,
+    color: 'var(--cog-text-primary)',
+  },
+  vacioCard: {
+    textAlign: 'center',
+    padding: '60px 24px',
+    maxWidth: '540px',
+    margin: '32px auto',
+  },
+  errorBox: {
+    background: 'var(--cog-rose-subtle)',
+    color: 'var(--cog-rose)',
+    padding: '14px 18px',
+    borderRadius: 'var(--cog-radius-md)',
+    border: '1px solid rgba(225, 29, 72, 0.2)',
+    marginBottom: '24px',
+    fontSize: '14px',
+  },
 };

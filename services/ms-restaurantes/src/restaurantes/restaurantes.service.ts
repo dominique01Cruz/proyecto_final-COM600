@@ -46,8 +46,8 @@ export class RestaurantesService {
       return { resultados };
     }
 
-    if (filtros.ciudad) consulta.ciudad = filtros.ciudad;
-    if (filtros.cocina) consulta.cocina = filtros.cocina;
+    if (filtros.ciudad) consulta.ciudad = { $regex: filtros.ciudad, $options: 'i' };
+    if (filtros.cocina) consulta.cocina = { $regex: filtros.cocina, $options: 'i' };
     if (filtros.nombre) consulta.nombre = { $regex: filtros.nombre, $options: 'i' };
 
     const pagina = Math.max(1, filtros.pagina || 1);
@@ -55,7 +55,7 @@ export class RestaurantesService {
     const [resultados, total] = await Promise.all([
       this.modelo
         .find(consulta)
-        .sort({ nombre: 1 })
+        .sort({ destacado: -1, nombre: 1 })
         .skip((pagina - 1) * limite)
         .limit(limite)
         .exec(),

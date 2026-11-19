@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { useNavigate, Navigate } from 'react-router-dom';
+import { useNavigate, Navigate, Link } from 'react-router-dom';
 import { useAuth } from './AuthContext';
+import Navbar from '../components/Navbar';
 
 export default function Login() {
   const { user, login } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState('cliente@rapidfood.com');
+  const [password, setPassword] = useState('RapidFood123!');
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(false);
 
@@ -16,12 +17,11 @@ export default function Login() {
     return <Navigate to={destino} replace />;
   }
 
-  async function enviar(evento) {
-    evento.preventDefault();
+  async function ejecutarLogin(correo, clave) {
     setError('');
     setCargando(true);
     try {
-      const cliente = await login(email, password);
+      const cliente = await login(correo, clave);
       const destino =
         cliente.rol === 'admin'
           ? '/admin'
@@ -30,84 +30,225 @@ export default function Login() {
             : '/cliente';
       navigate(destino);
     } catch {
-      setError('Credenciales invalidas o servicio no disponible');
+      setError('Credenciales inválidas o servicio no disponible');
     } finally {
       setCargando(false);
     }
   }
 
+  async function enviar(evento) {
+    evento.preventDefault();
+    await ejecutarLogin(email, password);
+  }
+
+  function llenarDemo(correo) {
+    setEmail(correo);
+    setPassword('RapidFood123!');
+    ejecutarLogin(correo, 'RapidFood123!');
+  }
+
   return (
-    <div style={estilos.contenedor}>
-      <form onSubmit={enviar} style={estilos.tarjeta}>
-        <h1>RapidFood</h1>
-        <p style={estilos.subtitulo}>Pedidos de comida rapida</p>
-        <label style={estilos.etiqueta}>Email</label>
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-          style={estilos.entrada}
-          placeholder="cliente@rapidfood.com"
-        />
-        <label style={estilos.etiqueta}>Contrasena</label>
-        <input
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-          style={estilos.entrada}
-          placeholder="********"
-        />
-        {error && <p style={estilos.error}>{error}</p>}
-        <button type="submit" disabled={cargando} style={estilos.boton}>
-          {cargando ? 'Ingresando...' : 'Ingresar'}
-        </button>
-        <p style={estilos.ayuda}>
-          Demo: cliente@rapidfood.com / restaurante@rapidfood.com / admin@rapidfood.com
-          (clave: RapidFood123!)
-        </p>
-      </form>
-    </div>
+    <>
+      <Navbar />
+
+      <div style={estilos.contenedor}>
+        <div className="cog-card" style={estilos.tarjeta}>
+          <div style={estilos.cabecera}>
+            <span className="cog-mono-tag" style={{ marginBottom: '8px' }}>
+              AUTENTICACIÓN ASIMÉTRICA · RS256
+            </span>
+            <h1 style={estilos.titulo}>Acceso a la Plataforma</h1>
+            <p style={estilos.subtitulo}>Ingresa tus credenciales para obtener un token de sesión</p>
+          </div>
+
+          {error && (
+            <div style={estilos.errorBox}>
+              <span className="apple-pill-badge apple-pill-rose">ERROR</span>
+              <span style={{ fontSize: '13px' }}>{error}</span>
+            </div>
+          )}
+
+          <form onSubmit={enviar} style={estilos.formulario}>
+            <div>
+              <label style={estilos.etiqueta}>Correo electrónico institucional o de usuario</label>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                className="cog-input"
+                placeholder="usuario@rapidfood.com"
+              />
+            </div>
+
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                <label style={{ ...estilos.etiqueta, marginBottom: 0 }}>Contraseña</label>
+                <span style={{ fontSize: '11.5px', color: '#0071e3', fontWeight: 600 }}>
+                  Clave demo: RapidFood123!
+                </span>
+              </div>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                className="cog-input"
+                placeholder="RapidFood123!"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={cargando}
+              className="apple-btn-pill-primary"
+              style={{ width: '100%', padding: '12px', marginTop: '6px' }}
+            >
+              {cargando ? 'Validando credenciales...' : 'Iniciar Sesión ›'}
+            </button>
+          </form>
+
+          <div style={estilos.separador}>
+            <span style={estilos.separadorTexto}>PRECONFIGURACIONES DE PRUEBA (DEMO)</span>
+          </div>
+
+          <div style={estilos.demoGrid}>
+            <button
+              type="button"
+              onClick={() => llenarDemo('cliente@rapidfood.com')}
+              style={estilos.demoBox}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span className="cog-mono-tag">ROL 01</span>
+                <span className="cog-badge cog-badge-neutral">CLIENTE</span>
+              </div>
+              <strong style={estilos.demoEmail}>cliente@rapidfood.com</strong>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => llenarDemo('restaurante@rapidfood.com')}
+              style={estilos.demoBox}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span className="cog-mono-tag">ROL 02</span>
+                <span className="cog-badge cog-badge-neutral">RESTAURANTE</span>
+              </div>
+              <strong style={estilos.demoEmail}>restaurante@rapidfood.com</strong>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => llenarDemo('admin@rapidfood.com')}
+              style={estilos.demoBox}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span className="cog-mono-tag">ROL 03</span>
+                <span className="cog-badge cog-badge-neutral">ADMINISTRADOR</span>
+              </div>
+              <strong style={estilos.demoEmail}>admin@rapidfood.com</strong>
+            </button>
+          </div>
+
+          <div style={{ textAlign: 'center', marginTop: '20px' }}>
+            <Link to="/" style={{ fontSize: '13px', color: 'var(--cog-text-muted)', textDecoration: 'none' }}>
+              ← Volver a la descripción del sistema
+            </Link>
+          </div>
+        </div>
+      </div>
+    </>
   );
 }
 
 const estilos = {
   contenedor: {
+    minHeight: 'calc(100vh - 65px)',
     display: 'flex',
     justifyContent: 'center',
     alignItems: 'center',
-    minHeight: '100vh',
-    background: '#f97316',
-    fontFamily: 'system-ui, sans-serif',
+    background: 'var(--cog-bg)',
+    padding: '32px 24px',
   },
   tarjeta: {
-    background: 'white',
-    padding: '32px',
-    borderRadius: '12px',
-    width: '360px',
-    boxShadow: '0 10px 30px rgba(0,0,0,0.2)',
-  },
-  subtitulo: { color: '#666', marginTop: 0 },
-  etiqueta: { display: 'block', margin: '12px 0 4px', fontWeight: 600, fontSize: 14 },
-  entrada: {
     width: '100%',
-    padding: '10px',
-    borderRadius: '6px',
-    border: '1px solid #ccc',
-    boxSizing: 'border-box',
+    maxWidth: '440px',
+    padding: '36px 32px',
+    borderRadius: 'var(--cog-radius-md)',
   },
-  boton: {
-    width: '100%',
-    marginTop: '16px',
-    padding: '12px',
-    background: '#ea580c',
-    color: 'white',
-    border: 'none',
-    borderRadius: '6px',
-    fontSize: 16,
+  cabecera: {
+    marginBottom: '24px',
+  },
+  titulo: {
+    fontSize: '24px',
+    fontWeight: '800',
+    letterSpacing: '-0.02em',
+    color: 'var(--cog-text-primary)',
+    marginBottom: '4px',
+  },
+  subtitulo: {
+    fontSize: '13.5px',
+    color: 'var(--cog-text-muted)',
+  },
+  formulario: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '16px',
+  },
+  etiqueta: {
+    display: 'block',
+    fontSize: '12.5px',
+    fontWeight: '600',
+    color: 'var(--cog-text-secondary)',
+    marginBottom: '6px',
+  },
+  errorBox: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '10px',
+    background: 'var(--cog-rose-subtle)',
+    border: '1px solid rgba(225, 29, 72, 0.2)',
+    padding: '10px 14px',
+    borderRadius: 'var(--cog-radius-sm)',
+    marginBottom: '16px',
+    color: 'var(--cog-rose)',
+  },
+  separador: {
+    position: 'relative',
+    textAlign: 'center',
+    margin: '28px 0 16px',
+    borderTop: '1px solid var(--cog-border)',
+  },
+  separadorTexto: {
+    position: 'relative',
+    top: '-9px',
+    background: '#ffffff',
+    padding: '0 10px',
+    fontSize: '11px',
+    fontFamily: 'var(--cog-font-sans)',
+    fontWeight: '600',
+    color: 'var(--cog-text-muted)',
+    letterSpacing: '0.02em',
+  },
+  demoGrid: {
+    display: 'grid',
+    gap: '8px',
+  },
+  demoBox: {
+    background: 'var(--cog-surface-subtle)',
+    border: '1px solid var(--cog-border)',
+    borderRadius: 'var(--cog-radius-sm)',
+    padding: '10px 14px',
     cursor: 'pointer',
+    textAlign: 'left',
+    transition: 'all 0.15s ease',
   },
-  error: { color: '#dc2626', fontSize: 14 },
-  ayuda: { color: '#999', fontSize: 12, textAlign: 'center' },
+  demoEmail: {
+    display: 'block',
+    fontSize: '13px',
+    color: 'var(--cog-text-primary)',
+    marginTop: '3px',
+    fontFamily: 'var(--cog-font-sans)',
+    fontWeight: '500',
+  },
 };

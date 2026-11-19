@@ -26,6 +26,7 @@ services:
     image: mongo:7.0.9
     container_name: rapidfood-mongo
     restart: unless-stopped
+    command: ["mongod", "--wiredTigerCacheSizeGB", "0.25"]
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-rapidfood}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:-rapidfood_dev_pwd}
@@ -47,7 +48,7 @@ services:
     image: redis:7.2.4-alpine
     container_name: rapidfood-redis
     restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:-rapidfood_dev_pwd}"]
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:-rapidfood_dev_pwd}", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:-rapidfood_dev_pwd}
     ports:
@@ -91,7 +92,7 @@ services:
     ports:
       - "${NGINX_PORT:-80}:80"
     volumes:
-      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro,z
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1/healthz | grep -q ok"]
       interval: 10s
@@ -111,8 +112,8 @@ services:
     ports:
       - "9090:9090"
     volumes:
-      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-      - ./observability/prometheus/reglas.yml:/etc/prometheus/reglas.yml:ro
+      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro,z
+      - ./observability/prometheus/reglas.yml:/etc/prometheus/reglas.yml:ro,z
       - prometheus_data:/prometheus
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O - http://localhost:9090/-/healthy | grep -q Healthy"]
@@ -135,8 +136,8 @@ services:
       - "3000:3000"
     volumes:
       - grafana_data:/var/lib/grafana
-      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro,z
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro,z
     depends_on:
       prometheus:
         condition: service_healthy

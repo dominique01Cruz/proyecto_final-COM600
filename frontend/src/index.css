@@ -1,0 +1,1051 @@
+/* ==========================================================================
+   RapidFood Minimalist Design System (Ultra-clean, High-Definition Borders)
+   Direction: High contrast, monochrome precision, sharp typography, defined edges.
+   ========================================================================== */
+
+:root {
+  --cog-bg: #fafafa;
+  --cog-surface: #ffffff;
+  --cog-surface-subtle: #f4f4f5;
+  --cog-surface-muted: #e4e4e7;
+  
+  /* Highly defined, crisp borders */
+  --cog-border: #d4d4d8;          /* Noticeable Zinc 300 */
+  --cog-border-subtle: #e4e4e7;   /* Clean separator Zinc 200 */
+  --cog-border-strong: #71717a;   /* High contrast Zinc 500 */
+  --cog-border-dark: #18181b;     /* Solid Black/Zinc 900 */
+  
+  /* Precision typography colors */
+  --cog-text-primary: #09090b;
+  --cog-text-secondary: #3f3f46;
+  --cog-text-muted: #71717a;
+  --cog-text-faint: #a1a1aa;
+  
+  --cog-brand: #09090b;
+  --cog-brand-hover: #27272a;
+  --cog-brand-text: #ffffff;
+  
+  --cog-accent: #09090b;
+  --cog-accent-subtle: #f4f4f5;
+  
+  --cog-emerald: #0071e3;
+  --cog-emerald-subtle: #e8f2fe;
+  --cog-amber: #1d1d1f;
+  --cog-amber-subtle: #f5f5f7;
+  --cog-rose: #e11d48;
+  --cog-rose-subtle: #fff1f2;
+  
+  --cog-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --cog-font-mono: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  
+  /* Sharp, controlled architectural radii */
+  --cog-radius-sm: 6px;
+  --cog-radius-md: 10px;
+  --cog-radius-lg: 12px;
+  
+  --cog-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.04);
+  --cog-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  background-color: var(--cog-bg);
+  color: var(--cog-text-primary);
+  font-family: var(--cog-font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.5;
+  font-size: 14.5px;
+  letter-spacing: -0.011em;
+  min-height: 100vh;
+}
+
+/* Micro-labels / Standard Sans-serif tags (Smooth, minimal, not square) */
+.cog-mono-tag {
+  font-family: var(--cog-font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--cog-text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cog-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  display: inline-block;
+  background-color: var(--cog-emerald);
+}
+
+/* Clean Technical Navigation Bar */
+.cog-navbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(255, 255, 255, 0.98);
+  border-bottom: 1px solid var(--cog-border);
+}
+
+.cog-nav-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 14px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.cog-brand-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: var(--cog-text-primary);
+}
+
+.cog-brand-logo {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cog-nav-menu {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cog-nav-link {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--cog-text-secondary);
+  text-decoration: none;
+  padding: 6px 12px;
+  border-radius: var(--cog-radius-sm);
+  border: 1px solid transparent;
+  transition: all 0.15s ease;
+}
+
+.cog-nav-link:hover {
+  color: var(--cog-text-primary);
+  border-color: var(--cog-border);
+  background: var(--cog-surface);
+}
+
+.cog-nav-link.active {
+  color: var(--cog-text-primary);
+  background: var(--cog-surface-subtle);
+  border-color: var(--cog-border);
+  font-weight: 600;
+}
+
+/* Sections & Structural Respiro */
+.cog-section {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 56px 24px 80px;
+}
+
+.cog-section-header {
+  margin-bottom: 32px;
+}
+
+.cog-section-title {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--cog-text-primary);
+  line-height: 1.2;
+  margin: 6px 0;
+}
+
+.cog-section-subtitle {
+  font-size: 14px;
+  color: var(--cog-text-muted);
+  max-width: 640px;
+  line-height: 1.6;
+}
+
+/* Minimalist Card (Noticeable, crisp 1px borders) */
+.cog-card {
+  background: var(--cog-surface);
+  border: 1px solid var(--cog-border);
+  border-radius: var(--cog-radius-md);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  padding: 24px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cog-card:hover {
+  border-color: var(--cog-border-dark);
+}
+
+.cog-card-numbered {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justifyContent: space-between;
+  background: var(--cog-surface);
+  border: 1px solid var(--cog-border);
+  border-radius: var(--cog-radius-md);
+  padding: 26px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cog-card-numbered:hover {
+  border-color: var(--cog-border-dark);
+  box-shadow: var(--cog-shadow-md);
+}
+
+.cog-card-index {
+  font-family: var(--cog-font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--cog-text-muted);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Minimalist Individual Box (Crisp borders, pure white surface) */
+.cog-product-box {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 11px 14px;
+  background: #ffffff;
+  border: 1px solid var(--cog-border);
+  border-radius: var(--cog-radius-sm);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cog-product-box:hover {
+  border-color: var(--cog-border-dark);
+}
+
+/* High-contrast Metric Strip */
+.cog-metric-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  border: 1px solid var(--cog-border);
+  background: var(--cog-surface);
+  border-radius: var(--cog-radius-lg);
+  overflow: hidden;
+  box-shadow: var(--cog-shadow-sm);
+}
+
+.cog-metric-cell {
+  padding: 22px 26px;
+  border-right: 1px solid var(--cog-border);
+}
+
+.cog-metric-cell:last-child {
+  border-right: none;
+}
+
+.cog-metric-number {
+  font-family: var(--cog-font-sans);
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--cog-text-primary);
+  line-height: 1.1;
+  margin: 6px 0 4px;
+}
+
+.cog-metric-label {
+  font-size: 12.5px;
+  color: var(--cog-text-muted);
+}
+
+/* Minimalist Inverted Buttons (Swiss / Vercel style) */
+.cog-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--cog-brand);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  padding: 9px 18px;
+  border: 1px solid var(--cog-brand);
+  border-radius: var(--cog-radius-sm);
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.15s ease;
+}
+
+.cog-btn-primary:hover:not(:disabled) {
+  background: var(--cog-brand-hover);
+  border-color: var(--cog-brand-hover);
+}
+
+.cog-btn-primary:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.cog-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #ffffff;
+  color: var(--cog-text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 16px;
+  border: 1px solid var(--cog-border);
+  border-radius: var(--cog-radius-sm);
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.15s ease;
+}
+
+.cog-btn-secondary:hover {
+  border-color: var(--cog-border-dark);
+  background: var(--cog-surface-subtle);
+}
+
+/* Subtle Invertible Action Button (+ Agregar) */
+.cog-btn-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  color: var(--cog-text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  padding: 5px 14px;
+  border: 1px solid var(--cog-border-dark);
+  border-radius: var(--cog-radius-sm);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.cog-btn-action:hover:not(:disabled) {
+  background: var(--cog-brand);
+  color: #ffffff;
+}
+
+.cog-btn-action:disabled {
+  opacity: 0.35;
+  border-color: var(--cog-border);
+  cursor: not-allowed;
+}
+
+/* Defined Inputs */
+.cog-input {
+  width: 100%;
+  padding: 9px 12px;
+  font-size: 13.5px;
+  color: var(--cog-text-primary);
+  background: #ffffff;
+  border: 1px solid var(--cog-border);
+  border-radius: var(--cog-radius-sm);
+  outline: none;
+  transition: all 0.15s ease;
+  font-family: inherit;
+}
+
+.cog-input:focus {
+  border-color: var(--cog-border-dark);
+  box-shadow: 0 0 0 1px var(--cog-border-dark);
+}
+
+.cog-input::placeholder {
+  color: var(--cog-text-faint);
+}
+
+/* ==========================================================================
+   Minimalist Technical Filter Console (Striking, Architectural, High-Contrast)
+   ========================================================================== */
+.cog-filter-card {
+  background: #ffffff;
+  border: 1px solid var(--cog-border);
+  border-radius: var(--cog-radius-lg);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  overflow: hidden;
+  margin-bottom: 28px;
+  transition: border-color 0.15s ease;
+}
+
+.cog-filter-card:hover {
+  border-color: var(--cog-border-dark);
+}
+
+.cog-filter-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 20px;
+  background: #fafafa;
+  border-bottom: 1px solid var(--cog-border-subtle);
+}
+
+.cog-filter-body {
+  padding: 20px;
+}
+
+.cog-filter-footer {
+  padding: 12px 20px;
+  background: #fafafa;
+  border-top: 1px solid var(--cog-border-subtle);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.cog-input-group {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.cog-input-prefix {
+  position: absolute;
+  left: 12px;
+  color: var(--cog-text-muted);
+  font-family: var(--cog-font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+}
+
+.cog-input-with-prefix {
+  width: 100%;
+  padding: 10px 34px 10px 48px;
+  font-size: 13.5px;
+  color: var(--cog-text-primary);
+  background: #ffffff;
+  border: 1px solid var(--cog-border);
+  border-radius: var(--cog-radius-sm);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  font-family: inherit;
+}
+
+.cog-input-with-prefix:focus {
+  border-color: var(--cog-border-dark);
+  box-shadow: 0 0 0 1px var(--cog-border-dark);
+}
+
+.cog-input-with-prefix::placeholder {
+  color: var(--cog-text-faint);
+  font-size: 13px;
+}
+
+.cog-input-clear {
+  position: absolute;
+  right: 10px;
+  background: none;
+  border: none;
+  color: var(--cog-text-muted);
+  cursor: pointer;
+  padding: 4px;
+  font-size: 13px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+}
+
+.cog-input-clear:hover {
+  color: var(--cog-text-primary);
+  background: #f4f4f5;
+}
+
+/* Architectural Segmented Control Bar */
+.cog-segmented-control {
+  display: inline-flex;
+  align-items: center;
+  background: #ffffff;
+  border: 1px solid var(--cog-border);
+  border-radius: 6px;
+  padding: 3px;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+
+.cog-segment-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 5px 12px;
+  font-family: var(--cog-font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--cog-text-secondary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-transform: uppercase;
+}
+
+.cog-segment-btn:hover:not(.active) {
+  background: #f4f4f5;
+  color: var(--cog-text-primary);
+}
+
+.cog-segment-btn.active {
+  background: #18181b;
+  color: #ffffff;
+  border-color: #18181b;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+/* ==========================================================================
+   Striking Minimalist Transaction & Order Cards (Saga Execution Monitor)
+   ========================================================================== */
+.cog-tx-card {
+  background: #ffffff;
+  border: 1px solid var(--cog-border);
+  border-radius: var(--cog-radius-lg);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  overflow: hidden;
+  margin-bottom: 20px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cog-tx-card:hover {
+  border-color: var(--cog-border-dark);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.cog-tx-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 22px;
+  background: #fafafa;
+  border-bottom: 1px solid var(--cog-border-subtle);
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.cog-tx-id {
+  font-family: var(--cog-font-sans);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--cog-text-primary);
+}
+
+.cog-tx-body {
+  padding: 22px;
+}
+
+.cog-tx-metric-box {
+  border: 1px solid var(--cog-border-dark);
+  border-radius: var(--cog-radius-sm);
+  background: #ffffff;
+  padding: 10px 16px;
+  text-align: right;
+  min-width: 160px;
+}
+
+.cog-tx-metric-label {
+  font-family: var(--cog-font-sans);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--cog-text-muted);
+  text-transform: uppercase;
+}
+
+.cog-tx-metric-value {
+  font-family: var(--cog-font-sans);
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--cog-text-primary);
+  margin-top: 2px;
+}
+
+/* Saga Stepper / Distributed Lifecycle Tracker (Apple Minimalist Pill Design) */
+.cog-saga-tracker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+  padding: 14px 18px;
+  background: #fbfbfd;
+  border: 1px solid var(--cog-border);
+  border-radius: 14px;
+  overflow-x: auto;
+}
+
+.cog-saga-step {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--cog-font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.cog-saga-step.done {
+  color: #0071e3;
+  font-weight: 600;
+}
+
+.cog-saga-step.active {
+  color: #1d1d1f;
+  font-weight: 700;
+}
+
+.cog-saga-step.pending {
+  color: #86868b;
+  font-weight: 400;
+}
+
+.cog-saga-divider {
+  width: 24px;
+  height: 1px;
+  background: #d2d2d7;
+  flex-shrink: 0;
+}
+
+/* Distinct Item Row inside Transaction */
+.cog-tx-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  background: #ffffff;
+  border: 1px solid var(--cog-border);
+  border-radius: var(--cog-radius-sm);
+  transition: border-color 0.15s ease;
+}
+
+.cog-tx-item:hover {
+  border-color: var(--cog-border-dark);
+}
+
+.cog-qty-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #18181b;
+  color: #ffffff;
+  font-family: var(--cog-font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  margin-right: 10px;
+  min-width: 28px;
+}
+
+/* Clean Monochrome & Apple Badges */
+.cog-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--cog-font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 3px 9px;
+  border-radius: 980px;
+  border: 1px solid var(--cog-border-dark);
+  background: #ffffff;
+  color: var(--cog-text-primary);
+  text-transform: uppercase;
+}
+
+.cog-badge-neutral {
+  border-color: var(--cog-border-dark);
+  background: #ffffff;
+  color: var(--cog-text-primary);
+}
+
+.cog-badge-emerald {
+  background: #e8f2fe;
+  color: #0071e3;
+  border-color: rgba(0, 113, 227, 0.4);
+}
+
+.cog-badge-blue {
+  background: #e8f2fe;
+  color: #0071e3;
+  border-color: #0071e3;
+}
+
+.cog-badge-amber {
+  background: #f5f5f7;
+  color: #1d1d1f;
+  border-color: #d2d2d7;
+}
+
+.cog-badge-rose {
+  background: #fff1f2;
+  color: #be123c;
+  border-color: #e11d48;
+}
+
+/* Apple Notification Banner (No pale green, pure white with blue pill) */
+.apple-notification-card {
+  background: #ffffff;
+  border: 1px solid var(--cog-border);
+  border-radius: 18px;
+  padding: 14px 22px;
+  margin-bottom: 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.apple-pill-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 980px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.apple-pill-blue {
+  background: #0071e3;
+  color: #ffffff;
+}
+
+.apple-pill-neutral {
+  background: #f5f5f7;
+  color: #1d1d1f;
+  border: 1px solid #d2d2d7;
+}
+
+.apple-pill-rose {
+  background: #e11d48;
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   Apple Design Language (Bento Grids, Pill CTAs, SF Pro Display Scale)
+   ========================================================================== */
+.apple-hero-section {
+  padding: 88px 24px 64px;
+  background: #ffffff;
+  text-align: center;
+  position: relative;
+}
+
+.apple-hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--cog-font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #86868b;
+  margin-bottom: 14px;
+}
+
+.apple-hero-title {
+  font-size: clamp(38px, 6vw, 64px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: #1d1d1f;
+  line-height: 1.08;
+  max-width: 880px;
+  margin: 0 auto 18px;
+}
+
+.apple-hero-subtitle {
+  font-size: clamp(16.5px, 2vw, 20px);
+  font-weight: 400;
+  color: #6e6e73;
+  line-height: 1.48;
+  max-width: 680px;
+  margin: 0 auto 34px;
+  letter-spacing: -0.012em;
+}
+
+.apple-hero-ctas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.apple-btn-pill-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #0071e3;
+  color: #ffffff;
+  font-size: 14.5px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  padding: 12px 26px;
+  border-radius: 980px;
+  border: 1px solid #0071e3;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.apple-btn-pill-primary:hover {
+  background: #0077ed;
+  border-color: #0077ed;
+  transform: scale(1.02);
+}
+
+.apple-btn-pill-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #f5f5f7;
+  color: #1d1d1f;
+  font-size: 14.5px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  padding: 12px 24px;
+  border-radius: 980px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.apple-btn-pill-secondary:hover {
+  background: #e8e8ed;
+}
+
+.apple-link {
+  color: #0071e3;
+  font-size: 14.5px;
+  font-weight: 500;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: color 0.15s ease;
+}
+
+.apple-link:hover {
+  color: #0077ed;
+  text-decoration: underline;
+}
+
+/* Apple Bento Grid */
+.apple-bento-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.apple-bento-span-7 {
+  grid-column: span 7;
+}
+
+.apple-bento-span-5 {
+  grid-column: span 5;
+}
+
+.apple-bento-span-6 {
+  grid-column: span 6;
+}
+
+.apple-bento-span-12 {
+  grid-column: span 12;
+}
+
+@media (max-width: 900px) {
+  .apple-bento-span-7,
+  .apple-bento-span-5,
+  .apple-bento-span-6 {
+    grid-column: span 12;
+  }
+}
+
+.apple-bento-card {
+  border-radius: 24px;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justifyContent: space-between;
+  padding: 36px 32px;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
+}
+
+.apple-bento-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+}
+
+/* Bento Card Themes */
+.apple-card-dark {
+  background: #161617;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.apple-card-plum {
+  background: linear-gradient(135deg, #300c30 0%, #18051a 100%);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.apple-card-silver {
+  background: #f5f5f7;
+  color: #1d1d1f;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.apple-card-white {
+  background: #ffffff;
+  color: #1d1d1f;
+  border: 1px solid var(--cog-border);
+}
+
+/* Apple Product Showcase Role Cards */
+.apple-role-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.apple-role-card {
+  background: #ffffff;
+  border: 1px solid var(--cog-border);
+  border-radius: 22px;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  justifyContent: space-between;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+}
+
+.apple-role-card:hover {
+  border-color: #1d1d1f;
+  transform: translateY(-2px);
+  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.06);
+}
+
+/* ==========================================================================
+   Apple Bento Food Catalog Components (Photography & Pill Actions)
+   ========================================================================== */
+.apple-food-card {
+  background: #ffffff;
+  border: 1px solid var(--cog-border);
+  border-radius: 24px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  justifyContent: space-between;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+}
+
+.apple-food-card:hover {
+  transform: translateY(-3px);
+  border-color: #1d1d1f;
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.08);
+}
+
+.apple-food-cover {
+  width: 100%;
+  height: 168px;
+  object-fit: cover;
+  border-radius: 16px;
+  margin-bottom: 16px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  background: #f5f5f7;
+}
+
+.apple-dish-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  background: #ffffff;
+  border: 1px solid var(--cog-border);
+  border-radius: 14px;
+  transition: all 0.15s ease;
+  margin-bottom: 8px;
+}
+
+.apple-dish-row:hover {
+  border-color: #1d1d1f;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.apple-dish-thumb {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 10px;
+  margin-right: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  background: #f5f5f7;
+  flex-shrink: 0;
+}
+
+.apple-btn-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #0071e3;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  padding: 6px 16px;
+  border-radius: 980px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  font-family: inherit;
+  white-space: nowrap;
+}
+
+.apple-btn-add:hover:not(:disabled) {
+  background: #0077ed;
+  transform: scale(1.04);
+}
+
+.apple-btn-add:disabled {
+  background: #f4f4f5;
+  color: #a1a1aa;
+  cursor: not-allowed;
+  transform: none;
+}
