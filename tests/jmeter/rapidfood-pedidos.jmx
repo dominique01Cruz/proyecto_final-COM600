@@ -6,12 +6,22 @@
         <collectionProp name="Arguments.arguments">
           <elementProp name="TOKEN" elementType="Argument">
             <stringProp name="Argument.name">TOKEN</stringProp>
-            <stringProp name="Argument.value">PEGAR_ACCESS_TOKEN_JWT_AQUI</stringProp>
+            <stringProp name="Argument.value">${__P(TOKEN,PEGAR_ACCESS_TOKEN_JWT_AQUI)}</stringProp>
             <stringProp name="Argument.metadata">=</stringProp>
           </elementProp>
           <elementProp name="RESTAURANTE_ID" elementType="Argument">
             <stringProp name="Argument.name">RESTAURANTE_ID</stringProp>
-            <stringProp name="Argument.value">PEGAR_OBJECT_ID_DE_UN_RESTAURANTE</stringProp>
+            <stringProp name="Argument.value">${__P(RESTAURANTE_ID,6afe92b9b72a3dad4040d440)}</stringProp>
+            <stringProp name="Argument.metadata">=</stringProp>
+          </elementProp>
+          <elementProp name="PRODUCTO" elementType="Argument">
+            <stringProp name="Argument.name">PRODUCTO</stringProp>
+            <stringProp name="Argument.value">${__P(PRODUCTO,Menú Degustación (3 Pasos))}</stringProp>
+            <stringProp name="Argument.metadata">=</stringProp>
+          </elementProp>
+          <elementProp name="PRECIO" elementType="Argument">
+            <stringProp name="Argument.name">PRECIO</stringProp>
+            <stringProp name="Argument.value">${__P(PRECIO,65.0)}</stringProp>
             <stringProp name="Argument.metadata">=</stringProp>
           </elementProp>
         </collectionProp>
@@ -27,10 +37,10 @@
         <stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
         <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController" testname="Loop Controller" enabled="true">
           <boolProp name="LoopController.continue_forever">false</boolProp>
-          <stringProp name="LoopController.loops">10</stringProp>
+          <stringProp name="LoopController.loops">${__P(LOOPS,10)}</stringProp>
         </elementProp>
-        <stringProp name="ThreadGroup.num_threads">5000</stringProp>
-        <stringProp name="ThreadGroup.ramp_time">60</stringProp>
+        <stringProp name="ThreadGroup.num_threads">${__P(THREADS,5000)}</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">${__P(RAMPUP,60)}</stringProp>
         <boolProp name="ThreadGroup.scheduler">false</boolProp>
         <stringProp name="ThreadGroup.duration"></stringProp>
         <stringProp name="ThreadGroup.delay"></stringProp>
@@ -60,7 +70,7 @@
             <collectionProp name="Arguments.arguments">
               <elementProp name="" elementType="HTTPArgument">
                 <boolProp name="HTTPArgument.always_encode">false</boolProp>
-                <stringProp name="Argument.value">{&quot;restauranteId&quot;:&quot;${RESTAURANTE_ID}&quot;,&quot;items&quot;:[{&quot;producto&quot;:&quot;Hamburguesa Clasica&quot;,&quot;cantidad&quot;:1,&quot;precioUnitario&quot;:25.5}],&quot;total&quot;:25.5}</stringProp>
+                <stringProp name="Argument.value">{&quot;restauranteId&quot;:&quot;${RESTAURANTE_ID}&quot;,&quot;items&quot;:[{&quot;producto&quot;:&quot;${PRODUCTO}&quot;,&quot;cantidad&quot;:1,&quot;precioUnitario&quot;:${PRECIO}}],&quot;total&quot;:${PRECIO}}</stringProp>
                 <stringProp name="Argument.metadata">=</stringProp>
                 <boolProp name="HTTPArgument.use_equals">true</boolProp>
               </elementProp>
@@ -82,14 +92,13 @@
         </HTTPSamplerProxy>
         <hashTree>
           <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Response 201 o 202" enabled="true">
-            <collectionProp name="Asserion.test_strings">
-              <stringProp name="49586">201</stringProp>
-              <stringProp name="49587">202</stringProp>
+            <collectionProp name="Assertion.test_strings">
+              <stringProp name="regex">^(201|202)$</stringProp>
             </collectionProp>
             <stringProp name="Assertion.custom_message">Se esperaba 201 (creado) o 202 (aceptado)</stringProp>
             <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
             <boolProp name="Assertion.assume_success">false</boolProp>
-            <intProp name="Assertion.test_type">66</intProp>
+            <intProp name="Assertion.test_type">2</intProp>
           </ResponseAssertion>
           <hashTree/>
           <DurationAssertion guiclass="DurationAssertionGui" testclass="DurationAssertion" testname="Respuesta &lt; 2000 ms" enabled="true">

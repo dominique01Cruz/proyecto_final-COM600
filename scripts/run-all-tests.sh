@@ -45,3 +45,4 @@ run_service_tests "services/ms-pedidos" "ms-pedidos"
 echo -e "\n${GREEN}====================================================${NC}"
 echo -e "${GREEN}   ¡TODA LA SUITE DE PRUEBAS COMPLETADA EN VERDE!   ${NC}"
 echo -e "${GREEN}====================================================${NC}"
+
