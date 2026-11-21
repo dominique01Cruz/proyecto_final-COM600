@@ -8,7 +8,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/USFX-RapidFood/rapidfood.git
+    repoURL: https://github.com/dominique01Cruz/proyecto_final-COM600.git
     targetRevision: main
     path: infra/helm/rapidfood
     helm:
