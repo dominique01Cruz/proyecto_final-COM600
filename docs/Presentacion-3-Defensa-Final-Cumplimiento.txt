@@ -1,0 +1,397 @@
+================================================================================
+RAPIDFOOD - PRESENTACION 3 / DEFENSA FINAL - CUMPLIMIENTO Y PLAN DE PREPARACION
+COM-600 Microservicios - Gestion 2/2026 - Docente: Ing. Carlos Montellano
+Etiqueta a evaluar: v3.0-final (Temas 8-10, Practicas 10 y 11, 40 puntos)
+================================================================================
+
+INDICE
+  1. Que se evalua y cuanto vale
+  2. Estado por criterio: hecho / pendiente / huecos (con evidencia en el repo)
+  3. Riesgos criticos y acciones obligatorias antes de la defensa
+  4. Plan de trabajo sugerido (orden por prioridad)
+  5. Guion de la demostracion en vivo (12 minutos)
+  6. Lista de capturas para las diapositivas
+  7. Preguntas probables de la defensa oral (individual)
+  8. Checklist final y penalizaciones a evitar
+
+================================================================================
+1. QUE SE EVALUA (40 PUNTOS)
+================================================================================
+ Observabilidad (logs, metricas, trazas, SLO) .......... 8 pts
+ Seguridad (JWT, roles, secretos, escaneo, amenazas) ... 8 pts
+ Alta concurrencia JMeter (5000 usuarios) .............. 8 pts
+ Resiliencia (timeout, retry, circuit breaker) ......... 4 pts
+ Frontend completo (login, roles, GraphQL+REST) ........ 4 pts
+ Informe tecnico final y manual de despliegue .......... 4 pts
+ Defensa oral individual ............................... 4 pts
+ TOTAL ................................................. 40 pts
+
+Penalizaciones que aplican SOLO aqui:
+ - Etiqueta v3.0-final inexistente 24h antes .......... -20% de la nota de P3
+ - JMeter sin reporte HTML ............................ criterio JMeter = 0
+ - Un secreto en el codigo o historial ................ criterio Seguridad = 0
+ - Video de respaldo 3-5 min (entregable P3) .......... obligatorio
+ - Diapositivas ....................................... obligatorio
+ - Informe tecnico final + manual en PDF .............. obligatorio
+
+================================================================================
+2. ESTADO POR CRITERIO
+================================================================================
+
+--------------------------------------------------------------------------------
+2.1 OBSERVABILIDAD (8 pts)  ->  MUCHO HECHO, FALTA EVIDENCIA Y 2 HUECOS
+--------------------------------------------------------------------------------
+
+[CUMPLE] Logs estructurados en JSON:
+   - Node: pino con salida JSON a stdout y a archivo /registros (LOG_DIR),
+     con campo base "service".
+   - Java: logback con LogstashEncoder (JSON) a consola y archivo.
+   [PARCIAL] Identificador de correlacion entre servicios:
+   - No existe un requestId/correlationId propio impreso en los logs de Node.
+   - La correlacion real se hace POR TRAZA: OpenTelemetry propaga traceId/
+     spanId por HTTP y gRPC, y el LogstashEncoder de ms-pedidos incluye los
+     campos de traza cuando hay una activa.
+   - Defensa honesta: "la correlacion entre servicios la da el traceId de
+     OpenTelemetry, visible en Jaeger y en los logs de ms-pedidos; agregar
+     el traceId explicito a pino es mejora pendiente".
+   [CUMPLE] Centralizacion: pila ELK (Elasticsearch + Logstash + Kibana) en
+   docker-compose.infra.yml con perfil "observability" y logstash.conf que
+   lee el volumen compartido /registros. FALTA: captura en Kibana.
+
+[CUMPLE] Metricas en /metrics (Prometheus):
+   - prom-client en los 4 servicios Node + gateway (http_requests_total con
+     status/route, histogramas de latencia).
+   - ms-pedidos: Micrometer + actuator/prometheus (/actuator/prometheus).
+   - Metricas PROPIAS del negocio (PedidoMetrics.java): pedidos_creados_total,
+     pedidos_confirmacion_seconds (histograma), pagos aprobados/rechazados,
+     notificaciones emitidas -> cumplen "al menos dos metricas propias".
+   [CUMPLE] Tablero Grafana: observability/grafana/dashboards/
+   rapidfood-salud.json con provisioning automatico (datasource Prometheus).
+   FALTA: captura del tablero con datos.
+
+[CUMPLE] Traza distribuida con OpenTelemetry + Jaeger:
+   - Todos los servicios y el gateway tienen NodeSDK/OTel (exportador OTLP a
+     jaeger:4317/4318) y ms-pedidos con micrometer-tracing-bridge-otel.
+   - La operacion principal (crear pedido) atraviesa 3+ saltos: frontend ->
+     gateway -> ms-pedidos -> gRPC ms-clientes/ms-restaurantes -> RabbitMQ ->
+     ms-pagos -> ms-pedidos. FALTA: captura de la traza de 3 saltos.
+
+[CUMPLE] SLO con regla de alerta: observability/prometheus/reglas.yml
+   - SLO: >= 99% de pedidos confirmados en < 2s (pedidos_confirmacion_seconds,
+     ventana 30d) -> alerta SloIncumplido.
+   - Ademas: TasaDeErroresAlta (5xx > 5% durante 2m).
+   [PARCIAL] NO hay Alertmanager en el compose -> las reglas se evaluan en
+   Prometheus (se ven en /alerts) pero no notifican a ningun canal.
+   Defensa: "la regla y el SLO estan declarados y evaluados; el enrutamiento
+   de notificaciones con Alertmanager es trabajo pendiente". O mejor:
+   agregar alertmanager al compose antes de P3 (cambio pequeno de infra).
+
+--------------------------------------------------------------------------------
+2.2 SEGURIDAD (8 pts)  ->  MUCHO HECHO; 1 RIESGO REAL DE PENALIZACION
+--------------------------------------------------------------------------------
+
+[CUMPLE] JWT en todas las rutas de escritura:
+   - ms-clientes: middlewareAutenticacion + exigirRoles (src/auth.js).
+   - ms-restaurantes: JwtAuthGuard + RolesGuard + @Roles (auth/).
+   - ms-pedidos: JwtAuthFilter + SecurityConfig anyRequest().authenticated()
+     + exigirRoles en PedidoController.
+   - gateway: verificarUsuario/exigirUsuario en resolvers.
+   - JWT RS256 con par de claves generado fuera del repo (security/
+     generate-keys.sh, volumen jwt_keys en compose, secret rapidfood-jwt-keys
+     en K8s).
+   [CUMPLE] Contrasenas con bcrypt cost 12 (ms-clientes security/bcrypt.js).
+   [CUMPLE] 3 roles (cliente, restaurante, admin) + matriz de permisos en
+   security/matriz-roles.md; diferencia 401/403 DEMOSTRADA EN TESTS de
+   ms-clientes (401 sin token, 403 rol cliente en endpoint admin). FALTA:
+   capturas de la demostracion (curl/postman mostrando 401 y 403).
+   [CUMPLE] Escaneo en el pipeline: Trivy (bloquea CRITICAL) + SBOM CycloneDX
+   en los 7 workflows (ya demostrado en P2). FALTA: captura del reporte Trivy
+   y del SBOM (P3 lo vuelve a pedir).
+   [CUMPLE] HTTPS en la puerta de entrada: security/https/ingress-tls.yaml +
+   el ingress del chart con tls secretName rapidfood-tls y ssl-redirect.
+   Nota: certificado autofirmado (local); explicar que en produccion seria
+   cert-manager/Let's Encrypt.
+   [CUMPLE] Modelo de amenazas OWASP API Top 10: security/
+   modelo-amenazas-owasp.md (API1 BOLA, API2, API3, API4, API5, API8 con
+   contramedidas concretas del sistema).
+
+[Riesgo de penalizacion - ACCION OBLIGATORIA ANTES DE P3]:
+   - Los valores de .Values.secret en values.yaml/values-dev.yaml contienen
+     contrasenas de desarrollo EN CLARO dentro del repo (rapidfood_dev_pwd).
+   - La regla dice: "Un secreto en el codigo o en el historial ->
+     criterio Seguridad = 0".
+   - Interpretacion defensiva: son credenciales de desarrollo del stack local
+     (la BD solo es accesible dentro de la red de compose/cluster; el .env
+     real nunca se commiteo). Muchos docentes lo aceptan; otros no.
+   - MITIGACION RECOMENDADA (antes de P3, es config no codigo):
+       a) Reemplazar el Secret del chart por Sealed Secrets (kubeseal) o por
+          referencias a un Secret creado en el cluster con kubectl create
+          secret (y quitar los literales del repo), o
+       b) Mover los valores a .env.example y que el template de secret tome
+          valores obligatorios sin default (helm falla si no se pasan).
+   - MINIMO: poder explicar el comentario del propio secret.yaml: "en
+     produccion reemplazar por SealedSecret/SOPS; nunca commitear secretos".
+
+--------------------------------------------------------------------------------
+2.3 ALTA CONCURRENCIA CON JMETER (8 pts)  ->  CONFIG HECHA, EJECUCION PENDIENTE
+--------------------------------------------------------------------------------
+
+[CUMPLE] Planes JMeter listos en tests/jmeter/:
+   - rapidfood-pedidos.jmx: POST /api/pedidos/v1/pedidos, 5.000 usuarios
+     concurrentes, ramp-up 60s, 10 iteraciones = 50.000 peticiones.
+   - rapidfood-navegacion.jmx (plan de navegacion/saturacion).
+   - ejecutar-prueba-carga.sh y analisis-antes-despues.md (plantilla con
+     tabla ANTES/DESPUES: throughput, p50/p95/p99, % errores).
+   [CUMPLE] Modo no grafico documentado:
+     jmeter -n -t rapidfood-pedidos.jmx -l resultados.csv -e -o reporte/
+     (el -n -l -e -o es exactamente lo que pide el enunciado).
+   [PENDIENTE] EJECUTAR la prueba y guardar el REPORTE HTML (reporte/index.html).
+   SIN ESTE REPORTE EL CRITERIO VALE 0. Es la tarea mas importante de P3.
+   [PENDIENTE] Completar la tabla ANTES/DESPUES con numeros reales y redactar
+   el analisis del cuello de botella con evidencia de Grafana/Jaeger.
+
+[CUMPLE PARCIAL] Mecanismos exigidos por 2.12:
+   - Escalado horizontal: SI -> 3 replicas en values-prod + HPA 2-10 al 50%
+     CPU (balanceado por el Service/ingress).
+   - Cache (Redis u otro): NO en ms-pedidos (Redis solo es la BD de
+     ms-notificaciones). HUECO REAL.
+     Defensa: "el pedido es una operacion de escritura con validacion de stock
+     en tiempo real; cachear el catalogo/stock en Redis con invalidacion por
+     eventos es la optimizacion planificada, junto con el HPA ya activo".
+     (Si hay tiempo antes de P3: agregar cache Redis de stock en ms-pedidos o
+     ms-restaurantes; es la mejora de mayor valor para el discurso JMeter.)
+
+[PARCIAL] Antes/despues: las optimizaciones ya estan aplicadas en el codigo
+   (Hikari max 20, indices en pedidos, deadline gRPC 500ms, CB, prefetch
+   acotado, paginacion max 100). Para el "antes" se puede argumentar:
+   correr JMeter contra 1 sola replica sin HPA (dev) y el "despues" contra
+   prod con 3 replicas + HPA. Asi hay dos corridas comparables reales.
+
+================================================================================
+
+--------------------------------------------------------------------------------
+2.4 RESILIENCIA (4 pts)  ->  HECHO EN CODIGO, FALTA DEMOSTRAR EN VIVO
+--------------------------------------------------------------------------------
+[CUMPLE] Timeout/deadline: gRPC con withDeadlineAfter 500ms (ms-pedidos ->
+   clientes/restaurantes).
+[CUMPLE] Reintento con espera exponencial: Resilience4j (ms-pedidos) con
+   backoff + jitter; opossum en ms-pagos (timeout 500ms).
+[CUMPLE] Circuit breaker: opossum (ms-pagos, threshold 50%, reset 10s, loguea
+   ABIERTO/MEDIO-ABIERTO/CERRADO) y Resilience4j en ms-pedidos.
+[PENDIENTE] Demo en vivo: apagar un servicio (docker stop o kubectl scale
+   deployment ms-restaurantes --replicas=0) y mostrar que el resto responde
+   con error controlado y rapido (no se cuelga), el CB abre, y al recuperar
+   el servicio el CB cierra.
+
+--------------------------------------------------------------------------------
+2.5 FRONTEND (4 pts)  ->  CASI COMPLETO, FALTA EVIDENCIA
+--------------------------------------------------------------------------------
+[CUMPLE] React 18 + Vite SPA con: Login JWT (auth/Login.jsx, AuthContext),
+   rutas protegidas (ProtectedRoute), vistas por rol (ClienteCatalogo,
+   ClientePedidos, RestauranteMenu, RestaurantePedidos, AdminDashboard),
+   catalogo de 27 restaurantes.
+[CUMPLE] Consume GraphQL (Apollo -> /graphql) y REST (/api/*) SIEMPRE a traves
+   del proxy (nginx.conf del frontend y nginx/nginx.conf raiz).
+[PENDIENTE] Capturas: login, 3 vistas por rol, y la app corriendo contra el
+   cluster K8s (no solo compose).
+
+--------------------------------------------------------------------------------
+2.6 INFORME TECNICO Y MANUAL DE DESPLIEGUE (4 pts)  ->  PENDIENTE
+--------------------------------------------------------------------------------
+[PARCIAL] docs/informe-tecnico.md es una PLANTILLA con "(completar)".
+   Hay que llenar: capturas Swagger, RabbitMQ, cobertura, JMeter, Grafana,
+   Jaeger, alerta, 401/403, pipeline rojo/verde, Argo CD, conclusiones.
+   docs/Informe.docx existe para maquetar el PDF final (max 8 paginas el de
+   arquitectura; el informe tecnico final no tiene ese limite pero debe ser
+   conciso).
+[PARCIAL] Manual de despliegue: README.md + docs/k8s-deploy.md cubren compose
+   y kind/k3d+Helm+Argo CD. Falta: exportar a PDF y verificar que un tercero
+   podria seguir los pasos sin ayuda (regla del enunciado).
+[PENDIENTE] Video de respaldo 3-5 min de la demo.
+[PENDIENTE] Etiqueta v3.0-final creada y publicada al menos 24h antes.
+[PENDIENTE] Diapositivas de P3.
+
+================================================================================
+3. RIESGOS CRITICOS Y ACCIONES OBLIGATORIAS (por prioridad)
+================================================================================
+ A1 (OBLIGATORIO) Ejecutar JMeter y guardar reporte HTML. Sin el -> 0 en el
+    criterio de 8 pts. Usar exactamente:
+      jmeter -n -t rapidfood-pedidos.jmx -l resultados.csv -e -o reporte/
+    Hacer 2 corridas (antes: 1 replica dev / despues: prod HPA) y llenar la
+    tabla de analisis-antes-despues.md. Ojo con el heap (-Xmx4g) y con
+    reemplazar TOKEN y RESTAURANTE_ID en el .jmx (README de tests/jmeter).
+ A2 (OBLIGATORIO) Etiqueta v3.0-final publicada >= 24h antes de la fecha.
+    git tag -a v3.0-final -m "Defensa final: operacion, seguridad y escala"
+    git push origin v3.0-final
+ A3 (RECOMENDADO) Resolver el tema de secretos en claro en values.yaml
+    (Sealed Secrets o mover a secret del cluster) para blindar el criterio
+    Seguridad ante la penalizacion.
+ A4 (RECOMENDADO) Cache Redis para ms-pedidos/ms-restaurantes (stock/menu)
+    para cerrar el hueco de 2.12 y dar contenido real al analisis JMeter.
+ A5 (RECOMENDADO) Alertmanager en el compose para que la regla SLO notifique
+    (o al menos mostrar las alertas en Prometheus /alerts).
+ A6 Verificar el cluster k3d encendido y el stack compose sano el dia de la
+    defensa (hoy el cluster esta APAGADO y compose esta sano).
+ A7 Probar la demo completa al menos 1 vez; cronometrar (< 12 min).
+ A8 Ambos integrantes deben poder explicar TODO (defensa oral individual).
+
+================================================================================
+4. PLAN DE TRABAJO SUGERIDO (semanas previas a P3)
+================================================================================
+ Semana 1: JMeter antes/despues + reporte HTML + tabla y analisis. Capturas
+           Grafana (durante la carga) y Jaeger (peticion mas lenta).
+ Semana 2: Seguridad: capturas 401/403, Trivy, SBOM, HTTPS; decidir Sealed
+           Secrets; ensayar la caida de servicio con circuit breaker.
+ Semana 3: Informe tecnico completo (rellenar plantilla), manual de despliegue
+           en PDF, video de respaldo, diapositivas, tag v3.0-final.
+ Ultimo dia: checklist seccion 8 + ensayo completo cronometrado.
+
+================================================================================
+5. GUION DE LA DEMOSTRACION EN VIVO (12 MINUTOS)
+================================================================================
+Requisitos del enunciado, en orden:
+  1) prueba de carga con Grafana en vivo
+  2) localizar en Jaeger la peticion mas lenta
+  3) caida provocada de un servicio + circuit breaker protege
+  4) intento de operacion con rol sin permiso -> 403
+
+MINUTO 0-1  APERTURA: diapositiva portada; 1 frase por criterio de la rubrica.
+
+MINUTO 1-3  OBSERVABILIDAD (capturas + 1 toque en vivo):
+  - Grafana en localhost:3000 -> tablero RapidFood Salud: mostrar latencia
+    p95/p99, pedidos creados, tasa de errores.
+  - Jaeger localhost:16686 -> buscar traza de POST /pedidos de 3+ saltos
+    (gateway -> ms-pedidos -> gRPC ms-restaurantes + consumidores RabbitMQ).
+  - Prometheus localhost:9090/alerts -> reglas SLO (SloIncumplido,
+    TasaDeErroresAlta).
+
+MINUTO 3-6  CARGA JMeter EN VIVO (lo mas importante):
+  - Terminal: jmeter -n -t rapidfood-pedidos.jmx -l resultados.csv -e -o
+    reporte/  (usar la config del "despues": 3 replicas + HPA).
+  - MIENTRAS corre: abrir Grafana y mostrar en vivo CPU, latencia p99 y
+    throughput subiendo; mostrar HPA escalando:
+      kubectl -n rapidfood get hpa -w   (o kubectl get pods -n rapidfood)
+  - Al terminar: abrir reporte/index.html y comentar p50/p95/p99,
+    throughput, % errores (<1% es la meta; si no se llega, explicar el
+    cuello de botella CON evidencia: mostrar la grafica que lo delata).
+
+MINUTO 7-9  RESILIENCIA EN VIVO:
+  - Detener un servicio: kubectl -n rapidfood scale deployment
+    ms-restaurantes --replicas=0  (o docker stop rapidfood-ms-restaurantes
+    si la demo es con compose).
+  - Hacer un POST /pedidos: responde rapido con error controlado (deadline
+    gRPC 500ms), NO se cuelga.
+  - Mostrar el log del circuit breaker (ABIERTO / MEDIO-ABIERTO) en ms-pagos
+    o ms-pedidos.
+  - Levantar el servicio (replicas=1) y mostrar el CB CERRADO de nuevo.
+
+MINUTO 10-11  SEGURIDAD EN VIVO:
+  - curl sin token a un endpoint de escritura -> 401.
+  - login como cliente (rol cliente) y consumir un endpoint de admin ->
+    403. Mostrar la matriz de roles en la diapositiva.
+  - Mencionar: JWT RS256, bcrypt 12, Trivy + SBOM en CI, modelo OWASP.
+
+MINUTO 11-12  FRONTEND + CIERRE:
+  - Navegador: login con cada rol y mostrar vistas diferenciadas (cliente /
+    restaurante / admin) servidas por el cluster.
+  - Cierre: tabla de cumplimiento + lecciones aprendidas + deuda tecnica.
+
+================================================================================
+6. LISTA DE CAPTURAS PARA LAS DIAPOSITIVAS
+================================================================================
+ c01 Logs JSON de un servicio (stdout pino / logstash)
+ c02 Kibana con logs centralizados (indice rapidfood)
+ c03 /metrics de un servicio (contadores de negocio)
+ c04 Grafana: tablero RapidFood Salud con datos
+ c05 Prometheus: pantalla /alerts con las 2 reglas SLO
+ c06 Jaeger: traza de crear pedido con 3+ saltos (gantt)
+ c07 Jaeger: peticion mas lenta localizada
+ c08 JMeter: reporte HTML (statistics table p50/p95/p99)
+ c09 JMeter: grafica throughput vs tiempo
+ c10 Grafana DURANTE la carga + HPA escalando (kubectl get hpa/pods)
+ c11 Terminal del circuit breaker (ABIERTO/CERRADO) con servicio caido
+ c12 Respuesta controlada al caer el servicio (error + latencia baja)
+ c13 curl 401 sin token
+ c14 curl 403 rol insuficiente
+ c15 Matriz de roles (security/matriz-roles.md)
+ c16 Trivy en verde + SBOM CycloneDX (artifact)
+ c17 HTTPS en la entrada (candado/self-signed en rapidfood.local)
+ c18 Frontend: login + vista cliente + vista restaurante + vista admin
+ c19 kubectl get pods (todo Ready) del cluster k3d
+ c20 Tag v3.0-final en GitHub
+
+================================================================================
+7. PREGUNTAS PROBABLES DE LA DEFENSA ORAL (preguntan a CUALQUIER integrante)
+================================================================================
+ Q "Explica la saga del pedido de punta a punta"
+   R: crear pedido -> ms-pedidos valida cliente y stock por gRPC (deadline
+      500ms) -> persiste PENDIENTE -> publica pedido.creado (topic) ->
+      ms-pagos consume (idempotente) y publica pago.aprobado/rechazado ->
+      ms-pedidos consume y CONFIRMA o CANCELA (compensacion) ->
+      ms-notificaciones avisa al cliente. DLQ con reintentos acotados.
+
+ Q "Que pasa si la BD de un servicio se cae?"
+   R: readiness de ese servicio responde 503 y deja de recibir trafico
+      (4 de 5 servicios hacen ping real a su BD); el consumidor de eventos
+      reintenta con backoff y manda a DLQ; el circuit breaker evita el
+      efecto cascada.
+
+ Q "Como garantizas el SLO?"
+   R: SLO: 99% de pedidos confirmados en <2s (ventana 30d), regla en
+      Prometheus que dispara SloIncumplido; en el tablero seguimos p95/p99
+      por servicio; si el SLO se incumple, la alerta + runbook.
+
+ Q "Por que usas JWT RS256 y no HS256?"
+   R: RS256 permite que cada servicio valide con la clave publica sin
+      compartir la privada; la privada solo la tiene ms-clientes (emisor).
+      Se descarta HS256 por secreto compartido.
+
+ Q "Diferencia entre 401 y 403"
+   R: 401 = sin token, token invalido/expirado o firma incorrecta;
+      403 = token valido pero rol insuficiente o recurso ajeno
+      (demostrado en tests y en vivo).
+
+ Q "Como evitas procesar dos veces un pago?"
+   R: idempotencia por clave pedidoId: antes de procesar se registra la
+      clave (INSERT ... ON CONFLICT en Postgres / SETNX en Redis); si ya
+      existe, el evento se ignora y se confirma el mensaje igual.
+
+ Q "Que protege al sistema del efecto cascada?"
+   R: deadline gRPC 500ms, reintento exponencial con jitter, circuit
+      breaker (opossum/Resilience4j), pools de conexiones limitados
+      (Hikari 20, pg 10) y colas con prefetch acotado.
+
+ Q "Por que el pedido es el servicio de alta concurrencia?"
+   R: es la operacion principal del negocio (crear pedido): combina
+      validaciones sincronas (gRPC) y la saga; es el cuello de botella
+      natural y por eso tiene HPA 2-10, indices y pool ajustado.
+
+ Q "Que ves en Jaeger y como lo usas?"
+   R: la latencia de cada salto de la operacion principal; localizamos el
+      salto mas lento (normalmente la primera llamada a la BD o el gRPC en
+      frio) y atacamos ese cuello con cache/indices/indices.
+
+ Q "Como se protege el cluster de secretos filtrados?"
+   R: claves JWT en Secret del cluster, .env fuera del repo, valores
+      sensibles via Sealed Secrets (planificado), GITHUB_TOKEN enmascarado,
+      Trivy + SBOM en cada imagen.
+
+================================================================================
+8. CHECKLIST FINAL
+================================================================================
+ [ ] JMeter ejecutado 2 veces (antes/despues) con reporte HTML guardado
+ [ ] Tabla antes/despues completa con p50/p95/p99, throughput, % errores
+ [ ] Analisis del cuello de botella redactado con evidencia
+ [ ] Capturas Grafana en vivo + traza Jaeger de 3 saltos + peticion lenta
+ [ ] Demo de caida de servicio + circuit breaker ensayada
+ [ ] Capturas 401 y 403
+ [ ] Secretos: decision tomada sobre values.yaml (Sealed Secrets o defensa)
+ [ ] Frontend con 3 roles capturado contra el cluster
+ [ ] Informe tecnico completo + manual de despliegue exportados a PDF
+ [ ] Video de respaldo 3-5 min grabado
+ [ ] Etiqueta v3.0-final creada y publicada 24h antes (penalizacion -20%!)
+ [ ] Diapositivas listas con capturas c01-c20
+ [ ] Ensayo completo < 12 min
+ [ ] Ambos integrantes responden las preguntas de la seccion 7
+ [ ] .env real fuera del repo (verificado: SI hoy)
+================================================================================

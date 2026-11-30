@@ -36,8 +36,8 @@ jobs:
         run: npm ci
       - name: Lint
         run: npm run lint
-      - name: Tests unitarios con cobertura
-        run: npm run test:unit -- --coverage
+      - name: Tests unitarios y de contrato con cobertura
+        run: npm test -- --coverage
       - name: Docker buildx
         uses: docker/setup-buildx-action@v3
       - name: Login GHCR

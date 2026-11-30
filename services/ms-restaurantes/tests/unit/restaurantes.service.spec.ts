@@ -50,8 +50,8 @@ describe('RestaurantesService (reglas de negocio)', () => {
     const pagina = await service.listar({ pagina: 1, limite: 5, ciudad: 'Sucre', cocina: 'Pizza' });
     expect(find).toHaveBeenCalledWith({
       activo: true,
-      ciudad: 'Sucre',
-      cocina: 'Pizza',
+      ciudad: { $regex: 'Sucre', $options: 'i' },
+      cocina: { $regex: 'Pizza', $options: 'i' },
     });
     expect((pagina as { total: number }).total).toBe(1);
   });

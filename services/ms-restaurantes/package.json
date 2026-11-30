@@ -67,6 +67,11 @@
     "collectCoverageFrom": [
       "src/**/*.ts",
       "!src/main.ts"
-    ]
+    ],
+    "coverageThreshold": {
+      "global": {
+        "lines": 50
+      }
+    }
   }
 }

@@ -1,6 +1,6 @@
 image:
   registry: ghcr.io
-  organization: usfx-rapidfood
+  organization: dominique01Cruz
   tag: latest
   pullPolicy: IfNotPresent
 
@@ -65,32 +65,34 @@ ingress:
 
 deployments:
   - name: ms-clientes
-    image: ms-clientes
+    image: rapidfood/ms-clientes
     port: 3001
     grpcPort: 50051
     restPrefix: clientes
   - name: ms-restaurantes
-    image: ms-restaurantes
+    image: rapidfood/ms-restaurantes
     port: 3002
     grpcPort: 50052
     restPrefix: restaurantes
   - name: ms-pedidos
-    image: ms-pedidos
+    image: rapidfood/ms-pedidos
     port: 3003
     restPrefix: pedidos
   - name: ms-pagos
-    image: ms-pagos
+    image: rapidfood/ms-pagos
     port: 3004
     restPrefix: pagos
   - name: ms-notificaciones
-    image: ms-notificaciones
+    image: rapidfood/ms-notificaciones
     port: 3005
     restPrefix: notificaciones
   - name: gateway
-    image: gateway
+    image: rapidfood/gateway
     port: 4000
     graphql: true
   - name: frontend
-    image: frontend
+    image: rapidfood/frontend
     port: 5173
     frontend: true
+    readinessPath: /healthz
+    livenessPath: /healthz
